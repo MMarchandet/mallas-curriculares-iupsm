@@ -9,6 +9,8 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - Marcado de materias aprobadas (una a una o por semestre) con contador de unidades de crédito.
 - Validación de prelaciones y de UC acumuladas: no permite aprobar una materia sin cumplir sus requisitos, e indica qué falta.
 - Diseño adaptable a computador, tablet y teléfono. El progreso se guarda en el navegador de cada usuario.
+- Exportar e importar el progreso en un archivo JSON (botones en el menú principal), útil para respaldarlo o pasarlo a otro navegador. El formato es `{"version": 1, "carreras": {"<id>": ["<código>", ...]}}`. Al importar se valida la estructura y se descartan, avisando cuántas y por qué, las materias con códigos inexistentes o repetidos, de tipo inválido, o que incumplan prelaciones, correquisitos o UC exigidas. Si ya hay progreso en alguna carrera del archivo, se pide confirmación antes de sobrescribirlo; las carreras que el archivo no incluye no se tocan.
+- Un aviso de ayuda, mostrado una sola vez (se recuerda en `localStorage`), explica cómo ver prelaciones, aprobar materias y usar el teclado.
 
 ## Uso
 
@@ -26,11 +28,14 @@ css/styles.css    Estilos
 js/data.js        Datos: paleta, notas comunes y CAREERS (carreras, semestres, materias, prelaciones)
 js/storage.js     Persistencia del progreso en localStorage (Progreso)
 js/rules.js       Lógica pura sin DOM: prelaciones, UC acumuladas, cascada de desmarcado (Rules)
+js/io.js          Validación pura de la exportación/importación del progreso (ProgresoIO)
+js/io-ui.js       Botones y flujo de exportar/importar (descarga, lectura del archivo, confirmación y avisos)
+js/onboarding.js  Aviso de ayuda de la primera visita
 js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos y accesibilidad
 test/             Pruebas con el runner integrado de Node
 ```
 
-El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js` y al final `ui.js`.
+El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `io.js`, `onboarding.js`, `ui.js` y al final `io-ui.js` (que usa funciones de `ui.js`).
 
 ## Tests
 
@@ -42,6 +47,7 @@ node --test
 
 - `test/data.test.js` valida los datos: códigos únicos por carrera, prelaciones existentes y a un semestre anterior (salvo materias con nota `nt`), correquisitos existentes y del mismo semestre o anterior, sin ciclos de prelación, suma de UC igual al total y áreas válidas.
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
+- `test/io.test.js` prueba la validación de importación de `js/io.js`: estructura, tipos, códigos inexistentes, repetidos, prelaciones/UC/correquisitos y un recorrido con los datos reales.
 
 ## Autor
 
