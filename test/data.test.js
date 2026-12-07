@@ -1,5 +1,5 @@
 'use strict';
-// Valida la integridad de los datos de las mallas (CAREERS en index.html).
+// Valida la integridad de los datos de las mallas (CAREERS en js/data.js).
 // Uso: node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,13 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 function loadCareers() {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const m = html.match(/<script>([\s\S]*?)<\/script>/);
-  assert.ok(m, 'no se encontró el <script> en index.html');
-  const src = m[1];
-  const end = src.indexOf('const $ = id');
-  assert.ok(end > 0, 'no se encontró el fin del bloque de datos');
-  return new Function(src.slice(0, end) + '\nreturn {CAREERS, PAL};')();
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  return new Function(src + '\nreturn {CAREERS, PAL};')();
 }
 
 const { CAREERS, PAL } = loadCareers();
