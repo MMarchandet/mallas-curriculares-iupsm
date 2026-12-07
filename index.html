@@ -979,8 +979,16 @@ function loadPassed(k){
     return new Set(Array.isArray(v) ? v : []);
   } catch(e){ return new Set(); }
 }
+let saveWarned = false;
 function savePassed(){
-  try { localStorage.setItem(storageKey(current), JSON.stringify([...passed])); } catch(e) {}
+  try { localStorage.setItem(storageKey(current), JSON.stringify([...passed])); }
+  catch(e) {
+    // Aviso discreto, una sola vez por sesión, para no molestar en cada clic
+    if (!saveWarned){
+      saveWarned = true;
+      toast("No se pudo guardar tu progreso", "El navegador bloqueó el almacenamiento local (¿modo privado o sin espacio?). Tu avance seguirá visible hasta que cierres la página.", "warn");
+    }
+  }
 }
 function careerStats(k){
   const C = CAREERS[k];
