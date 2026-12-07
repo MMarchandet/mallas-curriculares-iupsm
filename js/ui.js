@@ -101,6 +101,8 @@ function openCareer(k){
     legend.insertAdjacentHTML("beforeend",
       `<div class="chip"><span class="sw" style="background:${esc(col.t)};border-color:${esc(col.m)}"></span>${esc(C.areas[a][0])}</div>`);
   }
+  legend.insertAdjacentHTML("beforeend",
+    '<div class="chip"><svg class="swco" width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><path d="M1 4h24"/></svg>Correquisito (antes o junto con la materia)</div>');
   // Board
   const board = $("board");
   board.innerHTML = '<svg id="wires"></svg>';
@@ -128,6 +130,11 @@ function openCareer(k){
       } else {
         pre = cu.px ? `<b>P:</b> ${esc(cu.px)}` : "<b>P:</b> S/P";
       }
+      if (cu.co && cu.co.length){
+        pre += `<div class="co" title="Correquisito: se aprueba antes o junto con esta materia"><b>Correquisito:</b> ` +
+               cu.co.map(x=>`<span class="pill">${esc(x)}</span>`).join("") + `</div>`;
+      }
+      if (cu.nt) pre += `<div class="nt">${esc(cu.nt)}</div>`;
       const el = document.createElement("div");
       el.className = "card";
       el.dataset.code = cu.c;
@@ -254,6 +261,30 @@ function drawWires(){
   svg.setAttribute("height", board.scrollHeight);
   for (const code in byCode){
     const {data, el, main} = byCode[code];
+    (data.co || []).forEach(cc => {
+      const src = byCode[cc]; if (!src) return;
+      const mutuo = (src.data.co || []).includes(code);
+      if (mutuo && cc > code) return; // un par mutuo se dibuja una sola vez
+      const r1 = src.el.getBoundingClientRect(), r2 = el.getBoundingClientRect();
+      const p = document.createElementNS(NS,"path");
+      p.classList.add("co");
+      if (r2.left - r1.right >= 20){
+        // Correquisito de un semestre anterior: curva punteada con punta
+        const x1 = r1.right - bb.left, y1 = r1.top - bb.top + r1.height/2;
+        const x2 = r2.left - bb.left,  y2 = r2.top - bb.top + r2.height/2;
+        const dx = Math.max(24, Math.min(60, (x2-x1)/2));
+        p.setAttribute("d", `M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2-4} ${y2}`);
+      } else {
+        // Mismo semestre: arco punteado por el borde derecho que une ambas tarjetas
+        const x = Math.max(r1.right, r2.right) - bb.left;
+        const y1 = r1.top - bb.top + r1.height/2, y2 = r2.top - bb.top + r2.height/2;
+        p.setAttribute("d", `M ${r1.right - bb.left} ${y1} C ${x+16} ${y1}, ${x+16} ${y2}, ${r2.right - bb.left} ${y2}`);
+      }
+      p.setAttribute("stroke", main);
+      p.dataset.from = cc; p.dataset.to = code;
+      svg.appendChild(p);
+      paths.push(p);
+    });
     data.p.forEach(pc => {
       const src = byCode[pc]; if (!src) return;
       const r1 = src.el.getBoundingClientRect(), r2 = el.getBoundingClientRect();
@@ -289,6 +320,8 @@ function setFocus(code){
   const rel = new Set([code]);
   (byCode[code].data.p || []).forEach(p => byCode[p] && rel.add(p));
   (idx.dependents[code] || []).forEach(d => rel.add(d));
+  (byCode[code].data.co || []).forEach(c => byCode[c] && rel.add(c));
+  (idx.coDependents[code] || []).forEach(d => rel.add(d));
   for (const c in byCode){
     byCode[c].el.classList.toggle("hi", rel.has(c));
     byCode[c].el.classList.toggle("origin", c === code);
