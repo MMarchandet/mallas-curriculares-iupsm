@@ -9,6 +9,8 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - Marcado de materias aprobadas (una a una o por semestre) con contador de unidades de crédito.
 - Validación de prelaciones y de UC acumuladas: no permite aprobar una materia sin cumplir sus requisitos, e indica qué falta.
 - Diseño adaptable a computador, tablet y teléfono. El progreso se guarda en el navegador de cada usuario.
+- Modo claro y oscuro: sigue la preferencia del sistema (`prefers-color-scheme`) y el botón de la esquina superior derecha la sobrescribe; la elección se recuerda en `localStorage` (clave `iupsm-tema`). Todos los colores son variables CSS; los de área salen de `PAL` en `js/data.js` y se aclaran/oscurecen en CSS, así que añadir un color a `PAL` no requiere tocar el tema. El contraste de texto es de al menos 4.5:1 en ambos modos (incluidas las materias aprobadas y bloqueadas). Requiere un navegador con `light-dark()` y `color-mix()` (Chrome/Edge 123+, Firefox 120+, Safari 17.5+); en uno anterior la malla no se ve bien.
+- Impresión o PDF (Ctrl+P): hoja A4 horizontal con el tablero de la carrera completo en una página, leyenda y colores conservados, siempre en tema claro y sin botones ni controles; las tarjetas no se cortan entre páginas y las notas pasan a la hoja siguiente. Activa «Gráficos de fondo» si tu navegador no lo hace solo.
 
 ## Uso
 
@@ -22,15 +24,16 @@ Pensum oficial IUPSM, plan 2012-1, publicado en PDF: [42](http://www.psm.edu.ve/
 
 ```
 index.html        Estructura de la página; carga los scripts clásicos con defer
-css/styles.css    Estilos
+css/styles.css    Estilos (variables de tema claro/oscuro y @media print)
 js/data.js        Datos: paleta, notas comunes y CAREERS (carreras, semestres, materias, prelaciones)
 js/storage.js     Persistencia del progreso en localStorage (Progreso)
 js/rules.js       Lógica pura sin DOM: prelaciones, UC acumuladas, cascada de desmarcado (Rules)
+js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
 js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos y accesibilidad
 test/             Pruebas con el runner integrado de Node
 ```
 
-El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js` y al final `ui.js`.
+`theme.js` va en `<head>` para evitar el parpadeo al abrir. El orden de carga del resto en `index.html` importa: `data.js`, `storage.js`, `rules.js` y al final `ui.js`.
 
 ## Tests
 
