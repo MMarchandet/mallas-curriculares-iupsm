@@ -190,7 +190,7 @@
   <div class="total" id="totalLine"></div>
   <footer><ul id="notes"></ul></footer>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="modal">
   <div class="box">
     <h4 id="mTitle"></h4>
@@ -1119,7 +1119,7 @@ function openCareer(k){
       el.style.borderColor = A.m;
       el.style.background = A.t;
       el.innerHTML =
-        `<button class="passbtn" title="Marcar como aprobada" aria-label="Marcar ${cu.n} como aprobada">✓</button>` +
+        `<button class="passbtn" title="Marcar como aprobada" aria-label="Aprobada: ${cu.n}" aria-pressed="false">✓</button>` +
         `<div class="name">${cu.n}</div>` +
         `<div class="code">${cu.c}</div>` +
         `<div class="row">
@@ -1352,6 +1352,7 @@ function applyPassedStyles(){
     const isPassed = passed.has(c);
     el.classList.toggle("passed", isPassed);
     const btn = el.querySelector(".passbtn");
+    btn.setAttribute("aria-pressed", String(isPassed));
     if (isPassed){
       el.classList.remove("locked");
       btn.title = "Desmarcar esta materia";
