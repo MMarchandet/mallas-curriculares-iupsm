@@ -1,4 +1,7 @@
 const $ = id => document.getElementById(id);
+// Escapa texto para insertarlo en HTML (todo dato interpolado en innerHTML pasa por aquí)
+const ESC_MAP = {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"};
+const esc = v => String(v).replace(/[&<>"']/g, ch => ESC_MAP[ch]);
 let current = null, byCode = {}, idx = {byCode:{}, dependents:{}}, paths = [], pinned = null, passed = new Set(), semCols = [];
 
 let saveWarned = false;
@@ -52,8 +55,8 @@ function showMenu(){
     div.style.animationDelay = (0.05 + i * 0.09) + "s";
     div.innerHTML =
       `<div class="icon">${ICONS[k]}</div>` +
-      `<h3>${C.title}</h3><div class="cod">${C.plan}</div>` +
-      `<div class="meta"><span>${C.sem.length} semestres</span><span>${st.mat} materias</span><span>${C.total} UC</span></div>` +
+      `<h3>${esc(C.title)}</h3><div class="cod">${esc(C.plan)}</div>` +
+      `<div class="meta"><span>${C.sem.length} semestres</span><span>${st.mat} materias</span><span>${esc(C.total)} UC</span></div>` +
       `<div class="foot">
          <div class="ring">
            <svg width="54" height="54" viewBox="0 0 54 54">
@@ -89,14 +92,14 @@ function openCareer(k){
   $("app").style.display = "block";
   $("hTitle").textContent = "Malla curricular · " + C.title;
   $("hSub").style.display = "none";
-  $("hChips").innerHTML = `<span>${C.plan}</span><span>${C.sem.length} semestres</span><span>${C.total} unidades de crédito</span>`;
+  $("hChips").innerHTML = `<span>${esc(C.plan)}</span><span>${C.sem.length} semestres</span><span>${esc(C.total)} unidades de crédito</span>`;
   // Legend
   const legend = $("legend");
   legend.innerHTML = "";
   for (const a in C.areas){
     const col = PAL[C.areas[a][1]];
     legend.insertAdjacentHTML("beforeend",
-      `<div class="chip"><span class="sw" style="background:${col.t};border-color:${col.m}"></span>${C.areas[a][0]}</div>`);
+      `<div class="chip"><span class="sw" style="background:${esc(col.t)};border-color:${esc(col.m)}"></span>${esc(C.areas[a][0])}</div>`);
   }
   // Board
   const board = $("board");
@@ -121,9 +124,9 @@ function openCareer(k){
       const th = cu.ht + cu.hp + cu.hl;
       let pre;
       if (cu.p.length) {
-        pre = "<b>P:</b> " + cu.p.map(x=>`<span class="pill">${x}</span>`).join("") + (cu.px?` <b>+</b> ${cu.px}`:"");
+        pre = "<b>P:</b> " + cu.p.map(x=>`<span class="pill">${esc(x)}</span>`).join("") + (cu.px?` <b>+</b> ${esc(cu.px)}`:"");
       } else {
-        pre = cu.px ? `<b>P:</b> ${cu.px}` : "<b>P:</b> S/P";
+        pre = cu.px ? `<b>P:</b> ${esc(cu.px)}` : "<b>P:</b> S/P";
       }
       const el = document.createElement("div");
       el.className = "card";
@@ -135,15 +138,15 @@ function openCareer(k){
       el.style.borderColor = A.m;
       el.style.background = A.t;
       el.innerHTML =
-        `<button class="passbtn" title="Marcar como aprobada" aria-label="Aprobada: ${cu.n}" aria-pressed="false">✓</button>` +
-        `<div class="name">${cu.n}</div>` +
-        `<div class="code">${cu.c}</div>` +
+        `<button class="passbtn" title="Marcar como aprobada" aria-label="Aprobada: ${esc(cu.n)}" aria-pressed="false">✓</button>` +
+        `<div class="name">${esc(cu.n)}</div>` +
+        `<div class="code">${esc(cu.c)}</div>` +
         `<div class="row">
-           <span class="cell"><b>${cu.ht}</b><i>HT</i></span>
-           <span class="cell"><b>${cu.hp}</b><i>HP</i></span>
-           <span class="cell"><b>${cu.hl}</b><i>HL</i></span>
-           <span class="cell"><b>${th}</b><i>TH</i></span>
-           <span class="ucball" style="background:${A.m}">${cu.uc}</span>
+           <span class="cell"><b>${esc(cu.ht)}</b><i>HT</i></span>
+           <span class="cell"><b>${esc(cu.hp)}</b><i>HP</i></span>
+           <span class="cell"><b>${esc(cu.hl)}</b><i>HL</i></span>
+           <span class="cell"><b>${esc(th)}</b><i>TH</i></span>
+           <span class="ucball" style="background:${esc(A.m)}">${esc(cu.uc)}</span>
          </div>` +
         `<div class="pre">${pre}</div>`;
       col.appendChild(el);
@@ -178,19 +181,19 @@ function openCareer(k){
         const extra = removed.filter(r => r !== c);
         if (extra.length){
           toast("Se desmarcaron " + extra.length + " materia(s) dependiente(s)",
-            "Al quitar <b>" + cu.n + "</b> dejaron de cumplirse las prelaciones de:",
+            "Al quitar <b>" + esc(cu.n) + "</b> dejaron de cumplirse las prelaciones de:",
             "warn", extra.map(r => byCode[r].data.n));
         }
       } else {
         const chk = canPass(c);
         if (!chk.ok){
           el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
-          let body = "Para cursar <b>" + cu.n + "</b> primero debes aprobar:";
+          let body = "Para cursar <b>" + esc(cu.n) + "</b> primero debes aprobar:";
           const lista = chk.faltan.slice();
           if (chk.uc){
             body = chk.faltan.length
               ? body
-              : "<b>" + cu.n + "</b> exige " + chk.uc.req + " UC aprobadas y llevas " + chk.uc.actual + " UC.";
+              : "<b>" + esc(cu.n) + "</b> exige " + chk.uc.req + " UC aprobadas y llevas " + chk.uc.actual + " UC.";
             if (chk.faltan.length) lista.push(chk.uc.req + " UC aprobadas (llevas " + chk.uc.actual + ")");
           }
           toast("No puedes marcar esta materia todavía", body, "err", lista);
@@ -227,6 +230,7 @@ function openCareer(k){
   });
   // Notes + totals
   $("totalLine").textContent = `Total de unidades de crédito de la carrera: ${C.total}`;
+  // Las notas son HTML estático de js/data.js (usan <b>); no incluyen datos del usuario.
   $("notes").innerHTML = COMMON_NOTES.concat(C.notes).map(n=>`<li>${n}</li>`).join("");
   $("tUCTotal").textContent = C.total;
   $("tMatTotal").textContent = Object.keys(byCode).length;
@@ -297,15 +301,16 @@ function clearFocus(){
 }
 document.body.addEventListener("click", () => { if (pinned){ pinned = null; clearFocus(); } });
 
-// ---------- Tracker ----------
-// ---------- Validación de prelaciones ----------
+// ---------- Avisos ----------
 let toastTimer = null;
+// title y body son HTML que arma el código (los datos se pasan por esc() al componerlos);
+// los elementos de `list` son texto plano y se escapan aquí.
 function toast(title, body, kind, list){
   const t = $("toast");
   t.className = "";
   if (kind) t.classList.add(kind);
   t.innerHTML = `<span class="t">${title}</span>${body || ""}` +
-    (list && list.length ? `<div class="list">${list.map(x=>`<span>${x}</span>`).join("")}</div>` : "");
+    (list && list.length ? `<div class="list">${list.map(x=>`<span>${esc(x)}</span>`).join("")}</div>` : "");
   void t.offsetWidth;
   t.classList.add("show");
   clearTimeout(toastTimer);
