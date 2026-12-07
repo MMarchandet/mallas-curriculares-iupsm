@@ -12,7 +12,32 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 
 ## Uso
 
-Es un solo archivo estático, sin dependencias ni servidor. Abre `index.html` en cualquier navegador, o publícalo con GitHub Pages (Settings > Pages > rama `main`, carpeta `/root`).
+Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions).
+
+## Estructura
+
+```
+index.html        Estructura de la página; carga los scripts clásicos con defer
+css/styles.css    Estilos
+js/data.js        Datos: paleta, notas comunes y CAREERS (carreras, semestres, materias, prelaciones)
+js/storage.js     Persistencia del progreso en localStorage (Progreso)
+js/rules.js       Lógica pura sin DOM: prelaciones, UC acumuladas, cascada de desmarcado (Rules)
+js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos y accesibilidad
+test/             Pruebas con el runner integrado de Node
+```
+
+El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js` y al final `ui.js`.
+
+## Tests
+
+Requiere Node.js 20 o superior; no hay dependencias que instalar. Desde la raíz del repositorio:
+
+```
+node --test
+```
+
+- `test/data.test.js` valida los datos: códigos únicos por carrera, prelaciones existentes y a un semestre anterior, sin ciclos, suma de UC igual al total y áreas válidas. Los errores de datos que esperan confirmación contra el pensum oficial están en una lista explícita de pendientes conocidos dentro del propio test; cualquier problema nuevo hace fallar la prueba.
+- `test/rules.test.js` prueba la lógica de `js/rules.js`.
 
 ## Autor
 
