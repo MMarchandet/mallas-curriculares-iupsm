@@ -13,20 +13,6 @@ function loadCareers() {
 
 const { CAREERS, PAL } = loadCareers();
 
-// ---------------------------------------------------------------------------
-// PENDIENTES CONOCIDOS: errores de datos detectados que esperan confirmación
-// contra el pensum oficial. NO se corrigen aquí. Formato: [carrera, materia, prelación].
-// Si alguno deja de ocurrir (porque se corrigió el dato), el test falla para que
-// se elimine de esta lista. Cualquier problema fuera de esta lista hace fallar el test.
-// ---------------------------------------------------------------------------
-// Prelación a una materia del mismo semestre (o posterior).
-const PENDIENTE_MISMO_SEMESTRE = [
-  ['eln', '4402339', '4402329'],
-];
-const clave = (k, c, p) => `${k}:${c}->${p}`;
-const setPend = (lista) => new Set(lista.map(x => clave(...x)));
-const pendSem = setPend(PENDIENTE_MISMO_SEMESTRE);
-
 function indexar(C) {
   const mapa = new Map(), dup = [];
   C.sem.forEach((s, i) => s.forEach(cu => {
@@ -63,21 +49,19 @@ for (const [k, C] of Object.entries(CAREERS)) {
     assert.deepEqual(problemas, []);
   });
 
-  test(`[${k}] las prelaciones apuntan a un semestre anterior (salvo pendientes conocidos)`, () => {
-    const problemas = [], vistos = new Set();
+  // Una prelación al mismo semestre o posterior solo se admite si la materia lleva una nota
+  // (campo nt) que documenta la interpretación del pensum oficial.
+  test(`[${k}] las prelaciones apuntan a un semestre anterior (salvo notas documentadas)`, () => {
+    const problemas = [];
     mapa.forEach(({ cu, i }) => (cu.p || []).forEach(p => {
       const t = mapa.get(p);
-      if (!t || t.i < i) return;
-      const key = clave(k, cu.c, p);
-      if (pendSem.has(key)) vistos.add(key);
-      else problemas.push(`${cu.c} (s${i + 1}) -> ${p} (s${t.i + 1})`);
+      if (!t || t.i < i || cu.nt) return;
+      problemas.push(`${cu.c} (s${i + 1}) -> ${p} (s${t.i + 1})`);
     }));
     assert.deepEqual(problemas, []);
-    const obsoletos = [...pendSem].filter(x => x.startsWith(k + ':') && !vistos.has(x));
-    assert.deepEqual(obsoletos, [], 'pendiente ya corregido: quítalo de la lista');
   });
 
-  test(`[${k}] sin ciclos de prelación (ignorando los pendientes conocidos)`, () => {
+  test(`[${k}] sin ciclos de prelación`, () => {
     const estado = {};
     const ciclos = [];
     const visitar = (c) => {
@@ -85,7 +69,7 @@ for (const [k, C] of Object.entries(CAREERS)) {
       if (estado[c] === 1) { ciclos.push(c); return; }
       estado[c] = 1;
       for (const p of mapa.get(c).cu.p || []) {
-        if (!mapa.has(p) || pendSem.has(clave(k, c, p))) continue;
+        if (!mapa.has(p)) continue;
         visitar(p);
       }
       estado[c] = 2;

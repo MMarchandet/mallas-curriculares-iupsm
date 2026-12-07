@@ -467,7 +467,7 @@ eln: {
  [
   {c:"4401349",n:"Electrónica de potencia II",ht:3,hp:2,hl:0,uc:4,a:"ctl",p:["4402338"]},
   {c:"4402329",n:"Proyecto de control",ht:1,hp:0,hl:2,uc:2,a:"ctl",p:["4403338"]},
-  {c:"4402339",n:"Control de procesos",ht:2,hp:2,hl:0,uc:3,a:"ctl",p:["4403338","4402329"]},
+  {c:"4402339",n:"Control de procesos",ht:2,hp:2,hl:0,uc:3,a:"ctl",p:["4403338","4402329"],nt:"Interpretación: el pensum oficial se cita a sí mismo; se asumió 4402329."},
   {c:"4403329",n:"Laboratorio de electrónica y potencia",ht:1,hp:0,hl:3,uc:2,a:"ctl",p:["4402338"],co:["4401349"]},
   {c:"4401449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"Hasta 8.º sem. aprob. / 150 UC"},
   {c:"4401329",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"150 UC"},
