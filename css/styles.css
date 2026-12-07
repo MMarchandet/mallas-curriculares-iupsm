@@ -207,3 +207,30 @@ footer ul{padding-left:18px;}
   .col{width:172px;}
   .card .name{font-size:11px;}
 }
+/* Impresión / PDF: tablero completo en una hoja horizontal, siempre con el tema claro */
+@page{size:A4 landscape; margin:8mm;}
+@media print{
+  :root, :root[data-theme]{color-scheme:light;}
+  *{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  body{background:#fff;}
+  .themebtn, #topbar, #toast, #modal, .sembtn, .passbtn, #tracker button{display:none !important;}
+  header{padding:0 0 4px;}
+  header h1{font-size:18px;}
+  header h2{font-size:11px;}
+  header p, .summary{display:none;}
+  .legend{padding:4px 0 0; gap:3px 8px;}
+  .legend .chip{font-size:10px; padding:2px 9px 2px 5px;}
+  .hint{font-size:10px; padding:2px 0 4px;}
+  #app{background:none; min-height:0;}
+  #tracker{position:static; box-shadow:none; padding:6px 14px;}
+  .scroller{overflow:visible; padding:4px 0 0; break-inside:avoid;}
+  /* Cada semestre ocupa 242 px (196 de columna + 46 de separación); --cols lo fija js/ui.js */
+  #board{break-inside:avoid; zoom:min(1, calc(1040 / (var(--cols, 10) * 242 + 20)));}
+  .col, .career{animation:none;}
+  .card{break-inside:avoid; page-break-inside:avoid; box-shadow:none; transition:none;}
+  .card, .col{transform:none;}
+  #wires path{transition:none;}
+  .total{margin:6px 0 4px;}
+  footer{margin:0 auto; padding:0;}
+  footer, .total{break-inside:avoid;}
+}

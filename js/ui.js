@@ -110,6 +110,7 @@ function openCareer(k){
   // Board
   const board = $("board");
   board.innerHTML = '<svg id="wires"></svg>';
+  board.style.setProperty("--cols", C.sem.length); // lo usa @media print para ajustar el ancho a la hoja
   byCode = {}; idx = Rules.buildIndex(C); paths = []; pinned = null; semCols = [];
   $("appAccent").className = "themed";
   setArea($("appAccent"), PAL[C.color]);
