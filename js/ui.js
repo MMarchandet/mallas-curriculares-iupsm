@@ -276,7 +276,12 @@ function drawWires(){
     });
   }
 }
-window.addEventListener("resize", drawWires);
+// Redibuja las flechas al terminar de redimensionar (debounce), no en cada evento
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawWires, 150);
+});
 
 // ---------- Highlight ----------
 function setFocus(code){
