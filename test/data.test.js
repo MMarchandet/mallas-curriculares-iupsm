@@ -20,16 +20,12 @@ const { CAREERS, PAL } = loadCareers();
 // se elimine de esta lista. Cualquier problema fuera de esta lista hace fallar el test.
 // ---------------------------------------------------------------------------
 // Prelación a una materia del mismo semestre (o posterior).
-// Incluye el ciclo de Mantenimiento 4601317 <-> 4604337 (ambas son del semestre VII).
 const PENDIENTE_MISMO_SEMESTRE = [
   ['civ', '4203232', '4204232'],
   ['eln', '4401327', '4402337'],
   ['eln', '4402339', '4402329'],
   ['eln', '4403329', '4401349'],
   ['ind', '4501326', '4501346'],
-  ['mnt', '4602339', '4602329'],
-  ['mnt', '4601317', '4604337'],
-  ['mnt', '4604337', '4601317'],
 ];
 // Prelación a un código que no existe en la carrera.
 const PENDIENTE_INEXISTENTE = [

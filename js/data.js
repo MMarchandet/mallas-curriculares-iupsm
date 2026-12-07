@@ -638,8 +638,8 @@ mnt: {
  ],
  [
   {c:"4601347",n:"Transferencia de calor",ht:3,hp:2,hl:0,uc:4,a:"term",p:["4603336"]},
-  {c:"4604337",n:"Proceso de fabricación II",ht:2,hp:2,hl:0,uc:3,a:"term",p:["4601317","4604336"]},
-  {c:"4601317",n:"Laboratorio de proceso de fabricación",ht:0,hp:0,hl:3,uc:1,a:"term",p:["4604337"]},
+  {c:"4604337",n:"Proceso de fabricación II",ht:2,hp:2,hl:0,uc:3,a:"term",p:["4604336"],co:["4601317"]},
+  {c:"4601317",n:"Laboratorio de proceso de fabricación",ht:0,hp:0,hl:3,uc:1,a:"term",p:[],co:["4604337"]},
   {c:"4601327",n:"Electrotecnia II",ht:1,hp:3,hl:0,uc:2,a:"comp",p:["4602326"]},
   {c:"4602337",n:"Planificación y control de mantenimiento",ht:2,hp:2,hl:0,uc:3,a:"man",p:["4602336"]},
   {c:"4603337",n:"Control de calidad",ht:2,hp:2,hl:0,uc:3,a:"man",p:["4602334"]},
@@ -658,8 +658,8 @@ mnt: {
   {c:"4600008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4600007"]}
  ],
  [
-  {c:"4602329",n:"Soldadura",ht:1,hp:2,hl:0,uc:2,a:"term",p:["4604337"]},
-  {c:"4602339",n:"Inspección y análisis de fallas",ht:2,hp:3,hl:0,uc:3,a:"man",p:["4602329"]},
+  {c:"4602329",n:"Soldadura",ht:1,hp:2,hl:0,uc:2,a:"term",p:["4604337"],co:["4602339"]},
+  {c:"4602339",n:"Inspección y análisis de fallas",ht:2,hp:3,hl:0,uc:3,a:"man",p:[],co:["4602329"]},
   {c:"4603329",n:"Laboratorio de instrumentación",ht:0,hp:0,hl:4,uc:2,a:"comp",p:["4601328"]},
   {c:"4603339",n:"Lubricación industrial",ht:2,hp:2,hl:0,uc:3,a:"man",p:["4601318","4601345"]},
   {c:"4601449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"Hasta 8.º sem. aprob. / 151 UC"},
