@@ -102,6 +102,8 @@ function openCareer(k){
       `<div class="chip"><span class="sw" style="background:${esc(col.t)};border-color:${esc(col.m)}"></span>${esc(C.areas[a][0])}</div>`);
   }
   legend.insertAdjacentHTML("beforeend",
+    '<div class="chip"><span class="swav" aria-hidden="true">●</span>Disponible ahora: puedes aprobarla ya</div>');
+  legend.insertAdjacentHTML("beforeend",
     '<div class="chip"><svg class="swco" width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><path d="M1 4h24"/></svg>Correquisito (antes o junto con la materia)</div>');
   // Board
   const board = $("board");
@@ -355,10 +357,14 @@ function toast(title, body, kind, list){
   toastTimer = setTimeout(() => t.classList.remove("show"), list && list.length > 3 ? 7000 : 5200);
 }
 function applyPassedStyles(){
+  const avail = new Set(Rules.availableNow(CAREERS[current], idx, passed));
+  $("avCount").textContent = avail.size + (avail.size === 1 ? " disponible" : " disponibles");
   for (const c in byCode){
     const el = byCode[c].el;
     const isPassed = passed.has(c);
     el.classList.toggle("passed", isPassed);
+    el.classList.toggle("avail", avail.has(c));
+    el.setAttribute("aria-label", byCode[c].data.n + ", código " + c + (avail.has(c) ? ", disponible ahora" : "") + ". Fijar resaltado de prelaciones");
     const btn = el.querySelector(".passbtn");
     btn.setAttribute("aria-pressed", String(isPassed));
     if (isPassed){
