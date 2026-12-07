@@ -15,6 +15,8 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - Diseño adaptable a computador, tablet y teléfono. El progreso se guarda en el navegador de cada usuario.
 - Exportar e importar el progreso en un archivo JSON (botones en el menú principal), útil para respaldarlo o pasarlo a otro navegador. El formato es `{"version": 1, "carreras": {"<id>": ["<código>", ...]}}`. Al importar se valida la estructura y se descartan, avisando cuántas y por qué, las materias con códigos inexistentes o repetidos, de tipo inválido, o que incumplan prelaciones, correquisitos o UC exigidas. Si ya hay progreso en alguna carrera del archivo, se pide confirmación antes de sobrescribirlo; las carreras que el archivo no incluye no se tocan.
 - Un aviso de ayuda, mostrado una sola vez (se recuerda en `localStorage`), explica cómo ver prelaciones, aprobar materias y usar el teclado.
+- Modo claro y oscuro: sigue la preferencia del sistema (`prefers-color-scheme`) y el botón de la esquina superior derecha la sobrescribe; la elección se recuerda en `localStorage` (clave `iupsm-tema`). Todos los colores son variables CSS; los de área salen de `PAL` en `js/data.js` y se aclaran/oscurecen en CSS, así que añadir un color a `PAL` no requiere tocar el tema. El contraste de texto es de al menos 4.5:1 en ambos modos (incluidas las materias aprobadas y bloqueadas). Requiere un navegador con `light-dark()` y `color-mix()` (Chrome/Edge 123+, Firefox 120+, Safari 17.5+); en uno anterior la malla no se ve bien.
+- Impresión o PDF (Ctrl+P): hoja A4 horizontal con el tablero de la carrera completo en una página, leyenda y colores conservados, siempre en tema claro y sin botones ni controles; las tarjetas no se cortan entre páginas y las notas pasan a la hoja siguiente. Activa «Gráficos de fondo» si tu navegador no lo hace solo.
 
 ## Uso
 
@@ -28,7 +30,7 @@ Pensum oficial IUPSM, plan 2012-1, publicado en PDF: [42](http://www.psm.edu.ve/
 
 ```
 index.html        Estructura de la página; carga los scripts clásicos con defer
-css/styles.css    Estilos
+css/styles.css    Estilos (variables de tema claro/oscuro y @media print)
 js/data.js        Datos: paleta, notas comunes y CAREERS (carreras, semestres, materias, prelaciones)
 js/storage.js     Persistencia del progreso en localStorage (Progreso)
 js/rules.js       Lógica pura sin DOM: prelaciones, UC acumuladas, cascada de desmarcado (Rules)
@@ -37,11 +39,12 @@ js/io-ui.js       Botones y flujo de exportar/importar (descarga, lectura del ar
 js/onboarding.js  Aviso de ayuda de la primera visita
 js/search.js      Búsqueda de materias (normalizar y coincide son puras; el resto cablea el DOM)
 js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (Plan)
+js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
 js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos y accesibilidad
 test/             Pruebas con el runner integrado de Node
 ```
 
-El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `ui.js` y al final `io-ui.js` (que usa funciones de `ui.js`).
+`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `ui.js` y al final `io-ui.js` (que usa funciones de `ui.js`).
 
 ## Tests
 

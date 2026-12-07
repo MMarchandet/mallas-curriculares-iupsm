@@ -18,6 +18,12 @@ function careerStats(k){ return Rules.stats(CAREERS[k], loadPassed(k)); }
 // Atajo de las reglas puras sobre el estado actual
 const canPass = code => Rules.canPass(idx, passed, code);
 
+// Los colores de área (js/data.js) se pasan como variables; css/styles.css los adapta al tema claro u oscuro
+function setArea(el, col){
+  el.style.setProperty("--ml", col.m);
+  el.style.setProperty("--tl", col.t);
+}
+
 // ---------- Menu ----------
 const ICONS = {
   sis:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M10 8V5M14 8V5M10 19v-3M14 19v-3M8 10H5M8 14H5M19 10h-3M19 14h-3"/></svg>',
@@ -48,10 +54,8 @@ function showMenu(){
     const C = CAREERS[k], col = PAL[C.color], st = careerStats(k);
     const pct = Math.round(st.uc / st.totalUC * 100);
     const div = document.createElement("div");
-    div.className = "career";
-    div.style.setProperty("--ac", col.m);
-    div.style.setProperty("--gl", col.m + "55");
-    div.style.setProperty("--tint", col.t);
+    div.className = "career themed";
+    setArea(div, col);
     div.style.animationDelay = (0.05 + i * 0.09) + "s";
     div.innerHTML =
       `<div class="icon">${ICONS[k]}</div>` +
@@ -60,8 +64,8 @@ function showMenu(){
       `<div class="foot">
          <div class="ring">
            <svg width="54" height="54" viewBox="0 0 54 54">
-             <circle cx="27" cy="27" r="23" stroke="#e8ebf1" stroke-width="5" fill="none"/>
-             <circle class="arc" cx="27" cy="27" r="23" stroke="${col.m}" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/>
+             <circle class="trk" cx="27" cy="27" r="23" stroke-width="5" fill="none"/>
+             <circle class="arc" cx="27" cy="27" r="23" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/>
            </svg>
            <div class="pcttxt">${pct}%</div>
          </div>
@@ -99,7 +103,7 @@ function openCareer(k){
   for (const a in C.areas){
     const col = PAL[C.areas[a][1]];
     legend.insertAdjacentHTML("beforeend",
-      `<div class="chip"><span class="sw" style="background:${esc(col.t)};border-color:${esc(col.m)}"></span>${esc(C.areas[a][0])}</div>`);
+      `<div class="chip"><span class="sw themed" style="--ml:${esc(col.m)};--tl:${esc(col.t)}"></span>${esc(C.areas[a][0])}</div>`);
   }
   legend.insertAdjacentHTML("beforeend",
     '<div class="chip"><span class="swav" aria-hidden="true">●</span>Disponible ahora: puedes aprobarla ya</div>');
@@ -108,10 +112,11 @@ function openCareer(k){
   // Board
   const board = $("board");
   board.innerHTML = '<svg id="wires"></svg>';
+  board.style.setProperty("--cols", C.sem.length); // lo usa @media print para ajustar el ancho a la hoja
   byCode = {}; idx = Rules.buildIndex(C); paths = []; pinned = null; semCols = [];
   critOn = false; simSel = new Set(); $("sim").open = false;
-  const accent = PAL[C.color].m;
-  $("appAccent").style.background = `linear-gradient(90deg, ${accent}, ${accent}22)`;
+  $("appAccent").className = "themed";
+  setArea($("appAccent"), PAL[C.color]);
   C.sem.forEach((courses, i) => {
     const col = document.createElement("div");
     col.className = "col";
@@ -139,14 +144,13 @@ function openCareer(k){
       }
       if (cu.nt) pre += `<div class="nt">${esc(cu.nt)}</div>`;
       const el = document.createElement("div");
-      el.className = "card";
+      el.className = "card themed";
       el.dataset.code = cu.c;
       el.tabIndex = 0;
       el.setAttribute("role", "button");
       el.setAttribute("aria-pressed", "false");
       el.setAttribute("aria-label", cu.n + ", código " + cu.c + ". Fijar resaltado de prelaciones");
-      el.style.borderColor = A.m;
-      el.style.background = A.t;
+      setArea(el, A);
       el.innerHTML =
         `<button class="passbtn" title="Marcar como aprobada" aria-label="Aprobada: ${esc(cu.n)}" aria-pressed="false">✓</button>` +
         `<div class="name">${esc(cu.n)}</div>` +
@@ -156,11 +160,11 @@ function openCareer(k){
            <span class="cell"><b>${esc(cu.hp)}</b><i>HP</i></span>
            <span class="cell"><b>${esc(cu.hl)}</b><i>HL</i></span>
            <span class="cell"><b>${esc(th)}</b><i>TH</i></span>
-           <span class="ucball" style="background:${esc(A.m)}">${esc(cu.uc)}</span>
+           <span class="ucball">${esc(cu.uc)}</span>
          </div>` +
         `<div class="pre">${pre}</div>`;
       col.appendChild(el);
-      byCode[cu.c] = {data:cu, el, main:A.m};
+      byCode[cu.c] = {data:cu, el, main:A};
     });
     board.appendChild(col);
   });
@@ -285,7 +289,8 @@ function drawWires(){
         const y1 = r1.top - bb.top + r1.height/2, y2 = r2.top - bb.top + r2.height/2;
         p.setAttribute("d", `M ${r1.right - bb.left} ${y1} C ${x+16} ${y1}, ${x+16} ${y2}, ${r2.right - bb.left} ${y2}`);
       }
-      p.setAttribute("stroke", main);
+      setArea(p, main);
+      p.classList.add("themed");
       p.dataset.from = cc; p.dataset.to = code;
       svg.appendChild(p);
       paths.push(p);
@@ -299,13 +304,14 @@ function drawWires(){
       const dx = Math.max(24, Math.min(60, (x2-x1)/2));
       const p = document.createElementNS(NS,"path");
       p.setAttribute("d", `M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2-4} ${y2}`);
-      p.setAttribute("stroke", main);
+      setArea(p, main);
+      p.classList.add("themed");
       p.dataset.from = pc; p.dataset.to = code;
       svg.appendChild(p);
       const tip = document.createElementNS(NS,"path");
       tip.setAttribute("d", `M ${x2-4} ${y2} l -7 -4 l 0 8 z`);
-      tip.setAttribute("fill", main);
-      tip.setAttribute("stroke","none");
+      setArea(tip, main);
+      tip.classList.add("themed", "tip");
       tip.dataset.from = pc; tip.dataset.to = code;
       svg.appendChild(tip);
       paths.push(p, tip);
