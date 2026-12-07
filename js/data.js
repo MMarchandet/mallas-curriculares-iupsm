@@ -532,7 +532,7 @@ ind: {
  ],
  [
   {c:"4501346",n:"Resistencia y ensayo de los materiales",ht:2,hp:2,hl:3,uc:4,a:"mec",p:["4501345"]},
-  {c:"4501326",n:"Tecnología de los materiales",ht:1,hp:2,hl:0,uc:2,a:"mec",p:["4501345","4501346"]},
+  {c:"4501326",n:"Tecnología de los materiales",ht:1,hp:2,hl:0,uc:2,a:"mec",p:["4501345"],co:["4501346"]},
   {c:"4502336",n:"Investigación de operaciones I",ht:2,hp:2,hl:0,uc:3,a:"prod",p:["4503335"]},
   {c:"4503336",n:"Control de calidad",ht:2,hp:2,hl:0,uc:3,a:"prod",p:["4505335"]},
   {c:"4504336",n:"Ingeniería química",ht:2,hp:2,hl:0,uc:3,a:"mec",p:["4504335"]},

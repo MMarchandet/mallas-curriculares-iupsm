@@ -22,7 +22,6 @@ const { CAREERS, PAL } = loadCareers();
 // Prelación a una materia del mismo semestre (o posterior).
 const PENDIENTE_MISMO_SEMESTRE = [
   ['eln', '4402339', '4402329'],
-  ['ind', '4501326', '4501346'],
 ];
 // Prelación a un código que no existe en la carrera.
 const PENDIENTE_INEXISTENTE = [
