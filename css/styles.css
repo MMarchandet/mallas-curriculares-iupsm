@@ -9,6 +9,10 @@ header p{font-size:12.5px; color:var(--ink-soft); margin-top:6px; max-width:900p
 .summary span{background:#0d2a66; color:#fff; font-size:12px; padding:5px 14px; border-radius:20px; letter-spacing:.3px;}
 /* Menu (simple) */
 #menu{display:none; max-width:1020px; margin:0 auto; padding:6px 24px 70px;}
+#onboarding button{background:#fff; border:1.5px solid var(--line); border-radius:8px; padding:7px 14px; font-size:12.5px; cursor:pointer; color:#0d2a66; font-weight:600;}
+#onboarding button:hover{background:#eef1f6;}
+#onboarding{display:flex; flex-wrap:wrap; align-items:center; gap:10px; max-width:1200px; margin:8px auto 0; padding:9px 14px; background:#fff8e1; border:1px solid #f0d98a; border-radius:8px; font-size:12.5px; color:#5c4a12;}
+#onboarding span{flex:1 1 300px;}
 #menuGrid{display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin-top:20px;}
 @keyframes cardIn{from{opacity:0;} to{opacity:1;}}
 .career{position:relative; background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:18px 16px 16px; cursor:pointer; overflow:hidden; transition:transform .2s, box-shadow .2s, border-color .2s; animation:cardIn .5s both; box-shadow:0 1px 3px rgba(20,33,61,.06);}

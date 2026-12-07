@@ -247,6 +247,7 @@ function openCareer(k){
   updateTracker();
   requestAnimationFrame(drawWires);
   window.scrollTo(0,0);
+  Onboarding.mostrar();
 }
 
 // ---------- Wires ----------
