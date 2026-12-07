@@ -21,7 +21,6 @@ const { CAREERS, PAL } = loadCareers();
 // ---------------------------------------------------------------------------
 // Prelación a una materia del mismo semestre (o posterior).
 const PENDIENTE_MISMO_SEMESTRE = [
-  ['civ', '4203232', '4204232'],
   ['eln', '4401327', '4402337'],
   ['eln', '4402339', '4402329'],
   ['eln', '4403329', '4401349'],

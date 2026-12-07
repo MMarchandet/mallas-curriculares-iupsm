@@ -222,7 +222,7 @@ civ: {
   {c:"4201232",n:"Álgebra lineal",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4201141"]},
   {c:"4202232",n:"Física I",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4201141"]},
   {c:"4204232",n:"Dibujo",ht:2,hp:2,hl:0,uc:3,a:"graf",p:[]},
-  {c:"4203232",n:"Geometría descriptiva",ht:1,hp:4,hl:0,uc:3,a:"graf",p:["4204232"]},
+  {c:"4203232",n:"Geometría descriptiva",ht:1,hp:4,hl:0,uc:3,a:"graf",p:[],co:["4204232"]},
   {c:"4201122",n:"Inglés I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
   {c:"4201112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
   {c:"4202112",n:"Educación salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
