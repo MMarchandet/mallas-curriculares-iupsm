@@ -96,6 +96,16 @@ const Rules = (() => {
     return passed;
   }
 
+  // Códigos de las materias no aprobadas que se pueden cursar ya: prelaciones, correquisitos
+  // aprobables y UC exigidas cumplidos (mismo criterio que canPass). Respeta el orden de la malla.
+  function availableNow(career, idx, passed){
+    const out = [];
+    career.sem.forEach(courses => courses.forEach(cu => {
+      if (!passed.has(cu.c) && canPass(idx, passed, cu.c).ok) out.push(cu.c);
+    }));
+    return out;
+  }
+
   // Resumen de avance de una carrera: UC y materias aprobadas, total de materias y de UC.
   function stats(career, passed){
     let uc = 0, n = 0, mat = 0;
@@ -103,7 +113,7 @@ const Rules = (() => {
     return {uc, n, mat, totalUC: career.total};
   }
 
-  return {buildIndex, reqUC, ucApproved, canPass, unpassCascade, unpassMany, approveMany, cleanPassed, stats};
+  return {buildIndex, reqUC, ucApproved, canPass, unpassCascade, unpassMany, approveMany, cleanPassed, availableNow, stats};
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Rules;

@@ -31,6 +31,15 @@
   </div>
   <div class="legend" id="legend"></div>
   <div class="hint">HT: horas teoría · HP: horas práctica · HL: horas laboratorio · TH: total horas · Círculo: unidades de crédito (UC)</div>
+  <div id="tools">
+    <div class="search" role="search">
+      <label for="q">Buscar materia</label>
+      <input id="q" type="search" placeholder="Nombre o código" autocomplete="off" aria-describedby="qStatus">
+      <button id="qClear" type="button" hidden aria-label="Limpiar búsqueda">Limpiar</button>
+    </div>
+    <span id="qStatus" class="qstatus" role="status"></span>
+    <span id="avCount" class="avcount" role="status"></span>
+  </div>
   <div id="tracker">
     <div class="blk"><div class="big"><span id="tUC">0</span> <small>/ <span id="tUCTotal">0</span> UC</small></div><div class="lbl">Créditos aprobados</div></div>
     <div class="blk"><div class="big"><span id="tMat">0</span> <small>/ <span id="tMatTotal">0</span></small></div><div class="lbl">Materias aprobadas</div></div>
@@ -59,6 +68,7 @@
 <script src="js/rules.js" defer></script>
 <script src="js/io.js" defer></script>
 <script src="js/onboarding.js" defer></script>
+<script src="js/search.js" defer></script>
 <script src="js/ui.js" defer></script>
 <script src="js/io-ui.js" defer></script>
 </body>
