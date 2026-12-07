@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-let current = null, byCode = {}, dependents = {}, paths = [], pinned = null, passed = new Set(), semCols = [];
+let current = null, byCode = {}, idx = {byCode:{}, dependents:{}}, paths = [], pinned = null, passed = new Set(), semCols = [];
 
 let saveWarned = false;
 function savePassed(){
@@ -11,13 +11,9 @@ function savePassed(){
   }
 }
 function loadPassed(k){ return Progreso.load(k); }
-function careerStats(k){
-  const C = CAREERS[k];
-  const saved = loadPassed(k);
-  let uc = 0, n = 0, total = 0, mat = 0;
-  C.sem.forEach(s => s.forEach(cu => { total += cu.uc; mat++; if (saved.has(cu.c)){ uc += cu.uc; n++; } }));
-  return {uc, n, mat, totalUC: C.total};
-}
+function careerStats(k){ return Rules.stats(CAREERS[k], loadPassed(k)); }
+// Atajo de las reglas puras sobre el estado actual
+const canPass = code => Rules.canPass(idx, passed, code);
 
 // ---------- Menu ----------
 const ICONS = {
@@ -105,7 +101,7 @@ function openCareer(k){
   // Board
   const board = $("board");
   board.innerHTML = '<svg id="wires"></svg>';
-  byCode = {}; dependents = {}; paths = []; pinned = null; semCols = [];
+  byCode = {}; idx = Rules.buildIndex(C); paths = []; pinned = null; semCols = [];
   const accent = PAL[C.color].m;
   $("appAccent").style.background = `linear-gradient(90deg, ${accent}, ${accent}22)`;
   C.sem.forEach((courses, i) => {
@@ -152,7 +148,6 @@ function openCareer(k){
         `<div class="pre">${pre}</div>`;
       col.appendChild(el);
       byCode[cu.c] = {data:cu, el, main:A.m};
-      cu.p.forEach(pc => { (dependents[pc] = dependents[pc] || []).push(cu.c); });
     });
     board.appendChild(col);
   });
@@ -179,7 +174,7 @@ function openCareer(k){
       e.stopPropagation();
       const cu = byCode[c].data;
       if (passed.has(c)){
-        const removed = unpassCascade(c);
+        const removed = Rules.unpassCascade(idx, passed, c);
         const extra = removed.filter(r => r !== c);
         if (extra.length){
           toast("Se desmarcaron " + extra.length + " materia(s) dependiente(s)",
@@ -211,24 +206,15 @@ function openCareer(k){
       e.stopPropagation();
       const allDone = sc.codes.every(c => passed.has(c));
       if (allDone){
-        const removed = new Set();
-        sc.codes.forEach(c => unpassCascade(c).forEach(r => removed.add(r)));
-        const extra = [...removed].filter(r => !sc.codes.includes(r));
+        const removed = Rules.unpassMany(idx, passed, sc.codes);
+        const extra = removed.filter(r => !sc.codes.includes(r));
         if (extra.length){
           toast("Se desmarcaron " + extra.length + " materia(s) de semestres posteriores",
             "Dependían de las materias que acabas de quitar:", "warn",
             extra.map(r => byCode[r].data.n));
         }
       } else {
-        let added = 0, progress = true;
-        while (progress){
-          progress = false;
-          sc.codes.forEach(c => {
-            if (passed.has(c)) return;
-            if (canPass(c).ok){ passed.add(c); added++; progress = true; }
-          });
-        }
-        const blocked = sc.codes.filter(c => !passed.has(c));
+        const {added, blocked} = Rules.approveMany(idx, passed, sc.codes);
         if (blocked.length){
           toast(added ? "Se aprobaron " + added + " de " + sc.codes.length + " materias"
                       : "No se pudo aprobar el semestre",
@@ -245,16 +231,7 @@ function openCareer(k){
   $("tUCTotal").textContent = C.total;
   $("tMatTotal").textContent = Object.keys(byCode).length;
   // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores)
-  let clean = false;
-  while (!clean){
-    clean = true;
-    [...passed].forEach(c => {
-      if (!byCode[c]){ passed.delete(c); clean = false; return; }
-      const cu = byCode[c].data;
-      const faltan = (cu.p || []).some(pc => byCode[pc] && !passed.has(pc));
-      if (faltan){ passed.delete(c); clean = false; }
-    });
-  }
+  Rules.cleanPassed(idx, passed);
   applyPassedStyles();
   updateTracker();
   requestAnimationFrame(drawWires);
@@ -302,7 +279,7 @@ function setFocus(code){
   document.body.classList.add("focus");
   const rel = new Set([code]);
   (byCode[code].data.p || []).forEach(p => byCode[p] && rel.add(p));
-  (dependents[code] || []).forEach(d => rel.add(d));
+  (idx.dependents[code] || []).forEach(d => rel.add(d));
   for (const c in byCode){
     byCode[c].el.classList.toggle("hi", rel.has(c));
     byCode[c].el.classList.toggle("origin", c === code);
@@ -334,38 +311,6 @@ function toast(title, body, kind, list){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), list && list.length > 3 ? 7000 : 5200);
 }
-function ucApproved(){
-  let uc = 0;
-  passed.forEach(c => { if (byCode[c]) uc += byCode[c].data.uc; });
-  return uc;
-}
-function reqUC(cu){
-  const m = (cu.px || "").match(/(\d+)\s*UC/i);
-  return m ? parseInt(m[1], 10) : 0;
-}
-// Devuelve {ok, faltan:[nombres], uc:{req,actual}}
-function canPass(code){
-  const cu = byCode[code].data;
-  const faltan = (cu.p || []).filter(pc => byCode[pc] && !passed.has(pc))
-                             .map(pc => byCode[pc].data.n);
-  const req = reqUC(cu);
-  const actual = ucApproved();
-  const ucFalta = req && actual < req ? {req, actual} : null;
-  return {ok: faltan.length === 0 && !ucFalta, faltan, uc: ucFalta};
-}
-// Desmarca una materia y, en cascada, las que dependían de ella
-function unpassCascade(code){
-  const removed = [], stack = [code];
-  while (stack.length){
-    const c = stack.pop();
-    if (!passed.has(c)) continue;
-    passed.delete(c);
-    removed.push(c);
-    (dependents[c] || []).forEach(d => { if (passed.has(d)) stack.push(d); });
-  }
-  return removed;
-}
-
 function applyPassedStyles(){
   for (const c in byCode){
     const el = byCode[c].el;
