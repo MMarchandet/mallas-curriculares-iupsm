@@ -974,7 +974,10 @@ let current = null, byCode = {}, dependents = {}, paths = [], pinned = null, pas
 
 function storageKey(k){ return "iupsm-passed-" + k; }
 function loadPassed(k){
-  try { return new Set(JSON.parse(localStorage.getItem(storageKey(k)) || "[]")); } catch(e){ return new Set(); }
+  try {
+    const v = JSON.parse(localStorage.getItem(storageKey(k)) || "[]");
+    return new Set(Array.isArray(v) ? v : []);
+  } catch(e){ return new Set(); }
 }
 function savePassed(){
   try { localStorage.setItem(storageKey(current), JSON.stringify([...passed])); } catch(e) {}
