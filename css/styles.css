@@ -1,8 +1,8 @@
 :root{
-  color-scheme:light;
+  color-scheme:light dark; /* sigue al sistema; theme.js fija data-theme si la persona elige */
   --ink:light-dark(#14213d, #e6eaf2);
   --ink-soft:light-dark(#4a5568, #b4bdcc);
-  --muted:light-dark(#5a6475, #a3adbf);
+  --muted:light-dark(#4f5a6b, #a3adbf);
   --paper:light-dark(#f7f8fa, #0f1420);
   --paper2:light-dark(#eef1f7, #151c2d);
   --card:light-dark(#ffffff, #1a2132);
@@ -30,15 +30,21 @@
   --head-a:light-dark(#243762, #2b3b66);
   --head-b:light-dark(#131f3d, #1a2547);
 }
+:root[data-theme="light"]{color-scheme:light;}
+:root[data-theme="dark"]{color-scheme:dark;}
 /* Colores de área: el HTML solo fija --ml (principal) y --tl (tinte) de js/data.js; aquí se adaptan al tema */
 .themed{
   --m:light-dark(var(--ml), color-mix(in srgb, var(--ml) 45%, #ffffff));
   --t:light-dark(var(--tl), color-mix(in srgb, var(--ml) 22%, var(--card)));
+  --mb:light-dark(color-mix(in srgb, var(--ml) 72%, #000000), var(--m));
   --on-m:light-dark(#ffffff, #0b1020);
 }
 *{box-sizing:border-box; margin:0; padding:0;}
 body{font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif; background:var(--paper); color:var(--ink);}
-header{padding:26px 32px 10px; text-align:center;}
+header{position:relative; padding:26px 32px 10px; text-align:center;}
+.themebtn{position:absolute; top:12px; right:16px; background:var(--card); color:var(--brand); border:1.5px solid var(--line); border-radius:8px; padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer;}
+.themebtn:hover{background:var(--hover);}
+.themebtn:focus-visible{outline:3px solid var(--focus); outline-offset:2px;}
 header h1{font-size:26px; letter-spacing:.5px; color:var(--brand); text-transform:uppercase;}
 header h2{font-size:15px; font-weight:600; color:var(--brand); margin-top:4px; text-transform:uppercase; letter-spacing:.4px;}
 header p{font-size:12.5px; color:var(--ink-soft); margin-top:6px; max-width:900px; margin-left:auto; margin-right:auto;}
@@ -118,7 +124,7 @@ header p{font-size:12.5px; color:var(--ink-soft); margin-top:6px; max-width:900p
 .card .cell{flex:1; text-align:center; background:color-mix(in srgb, var(--card) 55%, transparent); border-radius:4px; padding:2px 0;}
 .card .cell b{display:block; font-size:10.5px;}
 .card .cell i{display:block; font-style:normal; font-size:10px; color:var(--muted); letter-spacing:.4px;}
-.card .ucball{width:26px; height:26px; border-radius:50%; background:var(--m); color:var(--on-m); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);}
+.card .ucball{width:26px; height:26px; border-radius:50%; background:var(--mb); color:var(--on-m); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);}
 .card .pre{margin-top:6px; font-size:11px; color:var(--muted); line-height:1.3;}
 .card .pre b{font-weight:700;}
 .card .pre .co{margin-top:2px;}
@@ -156,11 +162,11 @@ header p{font-size:12.5px; color:var(--ink-soft); margin-top:6px; max-width:900p
 #modal button.danger:hover{background:#a5301f;}
 .card.passed .passbtn{background:var(--ok); border-color:var(--ok); color:var(--on-ok);}
 .card.passed .name{text-decoration:line-through; text-decoration-thickness:2px;}
-.card.passed{filter:grayscale(.6); opacity:.7;}
+.card.passed{filter:grayscale(.6); opacity:.92;}
 body.focus .card{opacity:.18;}
 body.focus .card.hi{opacity:1; box-shadow:0 4px 14px rgba(20,33,61,.22);}
 body.focus .card.origin{outline:3px solid var(--focus); outline-offset:2px; opacity:1;}
-body.focus .card.passed.hi, body.focus .card.passed.origin{opacity:.7;}
+body.focus .card.passed.hi, body.focus .card.passed.origin{opacity:.92;}
 #wires path.co{stroke-dasharray:5 4;}
 #wires path{fill:none; stroke:var(--m); stroke-width:1.6; opacity:.28; transition:opacity .18s, stroke-width .18s;}
 #wires path.tip{fill:var(--m); stroke:none;}
@@ -171,7 +177,7 @@ footer ul{padding-left:18px;}
 .total{text-align:center; font-size:15px; font-weight:700; color:var(--brand); margin:14px 0 10px;}
 /* Responsive */
 @media (max-width: 760px){
-  header{padding:20px 18px 8px;}
+  header{padding:48px 18px 8px;}
   header h1{font-size:20px;}
   header h2{font-size:12.5px;}
   header p{font-size:12px;}
