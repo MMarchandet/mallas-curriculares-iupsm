@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mallas curriculares · IUPSM “Santiago Mariño”</title>
+<style>
+  :root{ --ink:#14213d; --ink-soft:#4a5568; --paper:#f7f8fa; --card:#ffffff; --line:#dfe3ea; }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif; background:var(--paper); color:var(--ink);}
+  header{padding:26px 32px 10px; text-align:center;}
+  header h1{font-size:26px; letter-spacing:.5px; color:#0d2a66; text-transform:uppercase;}
+  header h2{font-size:15px; font-weight:600; color:#0d2a66; margin-top:4px; text-transform:uppercase; letter-spacing:.4px;}
+  header p{font-size:12.5px; color:var(--ink-soft); margin-top:6px; max-width:900px; margin-left:auto; margin-right:auto;}
+  .summary{display:flex; gap:10px; justify-content:center; margin:14px 0 4px; flex-wrap:wrap;}
+  .summary span{background:#0d2a66; color:#fff; font-size:12px; padding:5px 14px; border-radius:20px; letter-spacing:.3px;}
+  /* Menu (simple) */
+  #menu{display:none; max-width:1020px; margin:0 auto; padding:6px 24px 70px;}
+  #menuGrid{display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin-top:20px;}
+  @keyframes cardIn{from{opacity:0;} to{opacity:1;}}
+  .career{position:relative; background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:18px 16px 16px; cursor:pointer; overflow:hidden; transition:transform .2s, box-shadow .2s, border-color .2s; animation:cardIn .5s both; box-shadow:0 1px 3px rgba(20,33,61,.06);}
+  .career::before{content:""; position:absolute; top:0; left:0; right:0; height:4px; background:var(--ac);}
+  .career:hover{transform:translateY(-4px); box-shadow:0 10px 26px -10px var(--gl); border-color:var(--ac);}
+  .career .icon{width:48px; height:48px; border-radius:12px; background:var(--tint); display:flex; align-items:center; justify-content:center; margin-bottom:12px; transition:transform .25s;}
+  .career:hover .icon{transform:scale(1.08);}
+  .career .icon svg{width:27px; height:27px; stroke:var(--ac); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+  .career h3{font-size:15.5px; text-transform:uppercase; letter-spacing:.3px; line-height:1.25; color:var(--ink);}
+  .career .cod{font-size:10.5px; color:#8a93a3; font-family:Consolas, monospace; margin-top:3px;}
+  .career .meta{display:flex; gap:6px; margin-top:11px; flex-wrap:wrap;}
+  .career .meta span{font-size:10.5px; background:#f2f4f7; border-radius:4px; padding:3px 7px; color:#4a5568;}
+  .career .foot{display:flex; align-items:center; gap:12px; margin-top:15px;}
+  .career .ring{position:relative; width:54px; height:54px; flex-shrink:0;}
+  .career .ring svg{transform:rotate(-90deg); display:block;}
+  .career .ring .pcttxt{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:800; color:var(--ink);}
+  .career .ftxt{font-size:11px; color:#61708a; line-height:1.55;}
+  .career .ftxt b{color:var(--ink); font-size:12.5px;}
+  .career .go{margin-top:13px; display:flex; align-items:center; gap:7px; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:var(--ac); transition:gap .2s;}
+  .career:hover .go{gap:13px;}
+  @media (prefers-reduced-motion: reduce){
+    .career{animation:none;}
+  }
+  /* App */
+  #app{display:none;}
+  #topbar{display:flex; align-items:center; gap:12px; padding:14px 26px 0; max-width:1400px; margin:0 auto;}
+  #topbar button{background:#fff; border:1.5px solid var(--line); border-radius:8px; padding:7px 14px; font-size:12.5px; cursor:pointer; color:#0d2a66; font-weight:600;}
+  #topbar button:hover{background:#eef1f6;}
+  #app{background:linear-gradient(180deg, #f7f8fa 0%, #eef1f7 100%); min-height:100vh;}
+  #appAccent{height:4px;}
+  .legend{display:flex; flex-wrap:wrap; gap:8px 10px; justify-content:center; padding:12px 24px 4px; max-width:1100px; margin:0 auto;}
+  .legend .chip{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-soft); background:#fff; border:1px solid var(--line); border-radius:20px; padding:4px 11px 4px 6px; box-shadow:0 1px 2px rgba(20,33,61,.05);}
+  .legend .sw{width:13px; height:13px; border-radius:50%; border:1.5px solid;}
+  .hint{text-align:center; font-size:11.5px; color:#8a93a3; padding:6px 0 2px;}
+  #tracker{position:sticky; top:0; z-index:60; background:linear-gradient(100deg, #0d2a66, #14418f); color:#fff; display:flex; align-items:center; gap:22px; padding:10px 26px; flex-wrap:wrap; box-shadow:0 3px 12px rgba(13,42,102,.3);}
+  #tracker .blk .big{font-size:20px; font-weight:800; line-height:1.1;}
+  #tracker .blk .big small{font-size:12px; font-weight:600; opacity:.75;}
+  #tracker .blk .lbl{font-size:10.5px; opacity:.75; letter-spacing:.3px; text-transform:uppercase;}
+  #tracker .bar{flex:1; min-width:140px; height:10px; background:rgba(255,255,255,.22); border-radius:6px; overflow:hidden;}
+  #tracker .bar div{height:100%; width:0%; background:#4cc38a; border-radius:6px; transition:width .25s;}
+  #tracker .pct{font-size:17px; font-weight:800; min-width:48px; text-align:right;}
+  #tracker button{background:transparent; border:1.5px solid rgba(255,255,255,.5); color:#fff; font-size:11.5px; padding:5px 12px; border-radius:6px; cursor:pointer;}
+  #tracker button:hover{background:rgba(255,255,255,.15);}
+  .scroller{overflow-x:auto; padding:10px 24px 8px; scrollbar-color:#b9c2d4 transparent;}
+  .scroller::-webkit-scrollbar{height:10px;}
+  .scroller::-webkit-scrollbar-track{background:transparent;}
+  .scroller::-webkit-scrollbar-thumb{background:#c3cbdb; border-radius:6px; border:2px solid #eef1f7;}
+  .scroller::-webkit-scrollbar-thumb:hover{background:#9fabc3;}
+  #board{position:relative; display:flex; gap:46px; align-items:flex-start; width:max-content; padding:6px 10px 20px;}
+  #wires{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;}
+  .col{width:196px; display:flex; flex-direction:column; gap:12px; position:relative; z-index:1; animation:colIn .5s both;}
+  @keyframes colIn{from{opacity:0;} to{opacity:1;}}
+  .colhead{position:relative; background:linear-gradient(125deg, #243762, #131f3d); color:#fff; padding:9px 26px 9px 14px; clip-path:polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%); display:flex; align-items:center; justify-content:space-between; gap:6px;}
+  .colhead .t{font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;}
+  .colhead .uc{background:#fff; color:#1b2a4a; font-size:11px; font-weight:800; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .semprog{height:4px; background:#e3e7ef; border-radius:3px; overflow:hidden; margin:-4px 2px 0;}
+  .semprog div{height:100%; width:0%; background:#1f9d55; border-radius:3px; transition:width .3s;}
+  .sembtn{border:1.5px dashed #b9c2d4; background:#fff; color:#61708a; font-size:10.5px; font-weight:700; letter-spacing:.3px; padding:5px 8px; border-radius:7px; cursor:pointer; transition:all .18s; margin:-2px 2px 0;}
+  .sembtn:hover{border-color:#1f9d55; color:#1f9d55; background:#f0faf4;}
+  .sembtn.done{border-style:solid; border-color:#1f9d55; background:#1f9d55; color:#fff;}
+  .sembtn.done:hover{background:#187f45; border-color:#187f45;}
+  .card{position:relative; background:var(--card); border:1.5px solid; border-left-width:6px; border-radius:9px; padding:8px 9px 7px; cursor:pointer; transition:opacity .18s, transform .12s, box-shadow .18s; z-index:1; box-shadow:0 1px 3px rgba(20,33,61,.08);}
+  .card:hover{transform:translateY(-2px); box-shadow:0 5px 14px rgba(20,33,61,.16);}
+  .card .name{font-size:11.5px; font-weight:700; line-height:1.25; text-transform:uppercase; letter-spacing:.2px; padding-right:22px; color:#1c2536;}
+  .card .code{font-size:10px; color:#7a8394; margin-top:3px; font-family:Consolas, monospace;}
+  .card .row{display:flex; align-items:center; gap:4px; margin-top:6px;}
+  .card .cell{flex:1; text-align:center; background:#f2f4f7; border-radius:4px; padding:2px 0;}
+  .card .cell b{display:block; font-size:10.5px;}
+  .card .cell i{display:block; font-style:normal; font-size:8px; color:#8a93a3; letter-spacing:.4px;}
+  .card .ucball{width:26px; height:26px; border-radius:50%; color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);}
+  .card .pre{margin-top:6px; font-size:9.5px; color:#61708a; line-height:1.3;}
+  .card .pre b{font-weight:700;}
+  .card .pre .pill{display:inline-block; background:#eef1f6; border-radius:3px; padding:0 4px; font-family:Consolas, monospace; font-size:9px; margin:1px 2px 0 0;}
+  .passbtn{position:absolute; top:6px; right:6px; width:21px; height:21px; border-radius:50%; border:1.5px solid #9aa3b2; background:#fff; color:#c6ccd6; font-size:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; transition:all .15s;}
+  .passbtn:hover{border-color:#1f9d55; color:#1f9d55;}
+  .card.locked .passbtn{border-style:dashed; border-color:#c8ced9; color:#dfe3ea; cursor:not-allowed;}
+  .card.locked .passbtn:hover{border-color:#d9534f; color:#d9534f;}
+  @keyframes shake{10%,90%{transform:translateX(-2px);} 20%,80%{transform:translateX(3px);} 30%,50%,70%{transform:translateX(-4px);} 40%,60%{transform:translateX(4px);}}
+  .card.shake{animation:shake .5s;}
+  #toast{position:fixed; left:50%; bottom:26px; transform:translate(-50%,26px); z-index:200; max-width:min(520px, 92vw); background:#1b2a4a; color:#fff; border-radius:11px; padding:13px 17px; box-shadow:0 12px 34px rgba(13,26,54,.4); font-size:12.5px; line-height:1.55; opacity:0; pointer-events:none; transition:opacity .22s, transform .22s;}
+  #toast.show{opacity:1; transform:translate(-50%,0);}
+  #toast.err{background:#8e2f2b;}
+  #toast.warn{background:#8a5a12;}
+  #toast .t{display:block; font-size:13px; font-weight:700; margin-bottom:4px;}
+  #toast b{font-weight:700;}
+  #toast .list{margin-top:5px; font-size:11.5px; opacity:.92;}
+  #toast .list span{display:inline-block; background:rgba(255,255,255,.16); border-radius:4px; padding:1px 7px; margin:2px 3px 0 0;}
+  #modal{position:fixed; inset:0; z-index:300; background:rgba(13,26,54,.55); display:none; align-items:center; justify-content:center; padding:20px;}
+  #modal.show{display:flex;}
+  #modal .box{background:#fff; border-radius:14px; padding:22px 22px 18px; max-width:400px; width:100%; box-shadow:0 20px 50px rgba(13,26,54,.35); animation:popIn .18s ease-out;}
+  @keyframes popIn{from{opacity:0; transform:scale(.94);} to{opacity:1; transform:none;}}
+  #modal h4{font-size:16px; color:#14213d; margin-bottom:7px;}
+  #modal p{font-size:12.5px; color:#61708a; line-height:1.55;}
+  #modal .btns{display:flex; gap:9px; justify-content:flex-end; margin-top:18px;}
+  #modal button{font-size:12.5px; font-weight:600; padding:8px 16px; border-radius:8px; cursor:pointer; border:1.5px solid #dfe3ea; background:#fff; color:#4a5568;}
+  #modal button:hover{background:#f2f4f7;}
+  #modal button.danger{background:#c0392b; border-color:#c0392b; color:#fff;}
+  #modal button.danger:hover{background:#a5301f;}
+  .card.passed .passbtn{background:#1f9d55; border-color:#1f9d55; color:#fff;}
+  .card.passed .name{text-decoration:line-through; text-decoration-thickness:2px;}
+  .card.passed{filter:grayscale(.6); opacity:.7;}
+  body.focus .card{opacity:.18;}
+  body.focus .card.hi{opacity:1; box-shadow:0 4px 14px rgba(20,33,61,.22);}
+  body.focus .card.origin{outline:3px solid #14213d; outline-offset:2px; opacity:1;}
+  body.focus .card.passed.hi, body.focus .card.passed.origin{opacity:.7;}
+  #wires path{fill:none; stroke-width:1.6; opacity:.28; transition:opacity .18s, stroke-width .18s;}
+  body.focus #wires path{opacity:.05;}
+  body.focus #wires path.hi{opacity:.95; stroke-width:2.6;}
+  footer{max-width:1200px; margin:6px auto 30px; padding:0 32px; font-size:11.5px; color:var(--ink-soft); line-height:1.6;}
+  footer ul{padding-left:18px;}
+  .total{text-align:center; font-size:15px; font-weight:700; color:#0d2a66; margin:14px 0 10px;}
+  /* Responsive */
+  @media (max-width: 760px){
+    header{padding:20px 18px 8px;}
+    header h1{font-size:20px;}
+    header h2{font-size:12.5px;}
+    header p{font-size:12px;}
+    .summary span{font-size:11px; padding:4px 11px;}
+    #menu{padding:4px 14px 50px;}
+    #menuGrid{grid-template-columns:1fr 1fr; gap:12px;}
+    .career{padding:14px 13px 13px;}
+    .career h3{font-size:13.5px;}
+    .career .foot{gap:10px;}
+    #topbar{padding:12px 16px 0;}
+    .legend{padding:10px 12px 4px; gap:6px 8px;}
+    .legend .chip{font-size:10.5px;}
+    #tracker{gap:12px; padding:8px 14px;}
+    #tracker .blk .big{font-size:16px;}
+    #tracker .blk .lbl{font-size:9.5px;}
+    #tracker .pct{font-size:14px; min-width:40px;}
+    #tracker .bar{min-width:100%; order:5;}
+    .scroller{padding:8px 12px 8px;}
+    .col{width:180px;}
+    footer{padding:0 18px;}
+    .total{font-size:13.5px;}
+  }
+  @media (max-width: 480px){
+    #menuGrid{grid-template-columns:1fr;}
+    .hint{font-size:10.5px; padding:6px 12px 2px;}
+    #tracker button{padding:4px 10px; font-size:10.5px;}
+    .col{width:172px;}
+    .card .name{font-size:11px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hTitle">Mallas curriculares</h1>
+  <h2>Instituto Universitario Politécnico “Santiago Mariño”</h2>
+  <p id="hSub">Elige una carrera para ver su malla curricular interactiva: prelaciones con flechas, materias que puedes tachar al aprobarlas y contador de unidades de crédito. El progreso de cada carrera se guarda por separado en tu navegador.</p>
+  <div class="summary" id="hChips"></div>
+</header>
+
+<div id="menu"><div id="menuGrid"></div></div>
+
+<div id="app">
+  <div id="appAccent"></div>
+  <div id="topbar">
+    <button id="backBtn">← Volver al menú</button>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="hint">HT: horas teoría · HP: horas práctica · HL: horas laboratorio · TH: total horas · Círculo: unidades de crédito (UC)</div>
+  <div id="tracker">
+    <div class="blk"><div class="big"><span id="tUC">0</span> <small>/ <span id="tUCTotal">0</span> UC</small></div><div class="lbl">Créditos aprobados</div></div>
+    <div class="blk"><div class="big"><span id="tMat">0</span> <small>/ <span id="tMatTotal">0</span></small></div><div class="lbl">Materias aprobadas</div></div>
+    <div class="bar"><div id="tBar"></div></div>
+    <div class="pct" id="tPct">0%</div>
+    <button id="tReset" title="Desmarcar todas las materias">Reiniciar</button>
+  </div>
+  <div class="scroller"><div id="board"><svg id="wires"></svg></div></div>
+  <div class="total" id="totalLine"></div>
+  <footer><ul id="notes"></ul></footer>
+</div>
+<div id="toast"></div>
+<div id="modal">
+  <div class="box">
+    <h4 id="mTitle"></h4>
+    <p id="mBody"></p>
+    <div class="btns">
+      <button id="mCancel">Cancelar</button>
+      <button id="mOk" class="danger">Sí, reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PAL = {
+  teal:{m:"#0E7C66",t:"#E3F4EE"}, green:{m:"#4E8A1D",t:"#EFF6E3"}, pink:{m:"#C2417A",t:"#FBE9F1"},
+  orange:{m:"#D06A1E",t:"#FBEEDF"}, blue:{m:"#1D6FB8",t:"#E7F1FA"}, yellow:{m:"#A87A0A",t:"#FBF3DC"},
+  purple:{m:"#6D5BD0",t:"#EEEBFB"}, navy:{m:"#1F3A5F",t:"#E8EEF5"}, gray:{m:"#6B7280",t:"#F0F1F3"}
+};
+const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X"];
+const COMMON_NOTES = [
+  "<b>S/P</b>: sin prelación. <b>UC</b> en la prelación: unidades de crédito aprobadas requeridas. <b>*</b>: cada extensión asigna la prelación de las electivas según la materia que dicte.",
+  "El Taller de Inducción al Servicio Comunitario y las etapas del Proyecto de Servicio Comunitario no otorgan UC."
+];
+
+const CAREERS = {
+sis: {
+ title:"Ingeniería de Sistemas", plan:"Plan de estudio 2011", pref:"47", color:"pink", total:189,
+ areas:{ bas:["Ciencias básicas (matemática y física)","teal"], prog:["Lógica y programación","green"], sis:["Ingeniería de sistemas","pink"], hard:["Computación y hardware","orange"], ger:["Formación gerencial","blue"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
+ notes:[
+  "<b>4700006</b> Taller de inducción al servicio comunitario: a partir de la décima semana del sexto semestre (sin UC).",
+  "Metodología de la Investigación II exige además 97 UC aprobadas; Ética y Deontología Profesional exige 155 UC aprobadas.",
+  "La pasantía dura veinte (20) horas semanales y exige el noveno semestre aprobado."
+ ],
+ sem:[
+ [
+  {c:"4701141",n:"Matemática I",ht:3,hp:2,hl:0,uc:4,a:"bas",p:[]},
+  {c:"4701131",n:"Álgebra I",ht:2,hp:2,hl:0,uc:3,a:"bas",p:[]},
+  {c:"4705121",n:"Introducción a la computación",ht:1,hp:2,hl:0,uc:2,a:"prog",p:[]},
+  {c:"4704121",n:"Intro. a la ing. de sistemas",ht:1,hp:2,hl:0,uc:2,a:"sis",p:[]},
+  {c:"4701121",n:"Lenguaje y comunicación",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4703121",n:"Metodología de la investigación I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4702121",n:"Actividad de orientación",ht:0,hp:4,hl:0,uc:2,a:"int",p:[]},
+  {c:"4702111",n:"Educación física y deportes I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4701111",n:"Act. de formación cultural I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4701242",n:"Matemática II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4701141"]},
+  {c:"4701232",n:"Álgebra lineal",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4701131","4701141"]},
+  {c:"4702232",n:"Física I",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4701141"]},
+  {c:"4701222",n:"Lenguaje de programación I",ht:1,hp:3,hl:0,uc:2,a:"prog",p:["4704121","4705121"]},
+  {c:"4703222",n:"Introd. a la administración",ht:1,hp:2,hl:0,uc:2,a:"ger",p:[]},
+  {c:"4702222",n:"Economía general",ht:2,hp:0,hl:0,uc:2,a:"ger",p:[]},
+  {c:"4701122",n:"Inglés I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4702112",n:"Educ., salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4701112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4701243",n:"Matemática III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4701242"]},
+  {c:"4702243",n:"Física II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4702232","4701242"]},
+  {c:"4701323",n:"Lenguaje de programación II",ht:1,hp:3,hl:0,uc:2,a:"prog",p:["4701222"]},
+  {c:"4701333",n:"Teoría de sistemas",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4704121"]},
+  {c:"4701233",n:"Contabilidad I",ht:2,hp:3,hl:0,uc:3,a:"ger",p:[]},
+  {c:"4701223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4701122"]}
+ ],
+ [
+  {c:"4701244",n:"Matemática IV",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4701243"]},
+  {c:"4702334",n:"Estadística I",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4701242"]},
+  {c:"4703334",n:"Estructuras discretas y grafos",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4701242","4701323"]},
+  {c:"4701224",n:"Laboratorio de física",ht:1,hp:0,hl:3,uc:2,a:"bas",p:["4702243"]},
+  {c:"4701324",n:"Lenguaje de programación III",ht:1,hp:3,hl:0,uc:2,a:"prog",p:["4701323"]},
+  {c:"4701234",n:"Contabilidad II",ht:2,hp:2,hl:0,uc:3,a:"ger",p:["4701233"]},
+  {c:"4701334",n:"Electiva I",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"}
+ ],
+ [
+  {c:"4706335",n:"Programación numérica",ht:2,hp:2,hl:0,uc:3,a:"prog",p:["4701324","4701244"]},
+  {c:"4705335",n:"Estructura de datos",ht:2,hp:3,hl:0,uc:3,a:"prog",p:["4701324"]},
+  {c:"4702335",n:"Estadística II",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4702334"]},
+  {c:"4703335",n:"Análisis y diseño de sistemas",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4701333"]},
+  {c:"4704335",n:"Base de datos",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4701324","4703334"]},
+  {c:"4701325",n:"Teoría de la organización",ht:2,hp:0,hl:0,uc:2,a:"ger",p:["4703222","4701333"]},
+  {c:"4701335",n:"Electiva II",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"}
+ ],
+ [
+  {c:"4703336",n:"Programación no numérica I",ht:2,hp:2,hl:0,uc:3,a:"prog",p:["4706335"]},
+  {c:"4701326",n:"Teoría de la información",ht:2,hp:1,hl:0,uc:2,a:"sis",p:["4703335","4704335"]},
+  {c:"4702336",n:"Sistemas operativos I",ht:2,hp:2,hl:0,uc:3,a:"hard",p:["4703335"]},
+  {c:"4701226",n:"Organización del computador",ht:1,hp:2,hl:0,uc:2,a:"hard",p:["4701324"]},
+  {c:"4702236",n:"Sistemas eléctricos",ht:1,hp:2,hl:3,uc:3,a:"hard",p:["4701224"]},
+  {c:"4702326",n:"Ingeniería económica",ht:1,hp:2,hl:0,uc:2,a:"ger",p:["4701244","4702222"]},
+  {c:"4701236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4703121"],px:"97 UC"},
+  {c:"4701336",n:"Electiva III",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"},
+  {c:"4700006",n:"Taller de inducción al servicio comunitario",ht:0,hp:0,hl:0,uc:0,a:"soc",p:[],px:"10ª semana del VI sem."}
+ ],
+ [
+  {c:"4703337",n:"Programación no numérica II",ht:2,hp:2,hl:0,uc:3,a:"prog",p:["4703336"]},
+  {c:"4701327",n:"Sistemas I",ht:1,hp:2,hl:0,uc:2,a:"sis",p:["4703335","4703336"]},
+  {c:"4702337",n:"Planificación de sistemas",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4703335","4704335"]},
+  {c:"4704337",n:"Investigación de operaciones I",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4701244","4702335"]},
+  {c:"4705337",n:"Sistemas operativos II",ht:2,hp:2,hl:0,uc:3,a:"hard",p:["4702336"]},
+  {c:"4703347",n:"Electrónica digital",ht:2,hp:2,hl:3,uc:4,a:"hard",p:["4701226","4702236"]},
+  {c:"4701337",n:"Electiva IV",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"},
+  {c:"4700007",n:"Proyecto de servicio comunitario",ht:0,hp:0,hl:0,uc:0,a:"soc",p:["4700006"]}
+ ],
+ [
+  {c:"4702338",n:"Sistemas II",ht:2,hp:3,hl:0,uc:3,a:"sis",p:["4701327"]},
+  {c:"4703338",n:"Sistema de información",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4701326"]},
+  {c:"4704338",n:"Investigación de operaciones II",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4704337"]},
+  {c:"4701328",n:"Simulación digital",ht:1,hp:2,hl:0,uc:2,a:"hard",p:["4703347"]},
+  {c:"4702328",n:"Sist. y proc. administrativos",ht:2,hp:0,hl:0,uc:2,a:"ger",p:["4701325"]},
+  {c:"4701338",n:"Electiva V",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"},
+  {c:"4700008",n:"Proyecto de servicio comunitario (cont.)",ht:0,hp:0,hl:0,uc:0,a:"soc",p:["4700007"]}
+ ],
+ [
+  {c:"4703339",n:"Optimización de sist. y funciones",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4704338"]},
+  {c:"4704339",n:"Auditoría y evaluación de sist.",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4702338"]},
+  {c:"4702329",n:"Administración de sist. de infor.",ht:2,hp:0,hl:0,uc:2,a:"sis",p:["4703338"]},
+  {c:"4702339",n:"Diseño y evaluación de proyectos",ht:2,hp:2,hl:0,uc:3,a:"ger",p:["4704338"]},
+  {c:"4701449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"VIII sem. aprobado"},
+  {c:"4701329",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"155 UC"},
+  {c:"4701339",n:"Electiva VI",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"}
+ ],
+ [
+  {c:"4714810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"IX aprobado"},
+  {c:"4714610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:["4701449"]}
+ ]]
+},
+arq: {
+ title:"Arquitectura", plan:"Plan de estudios 2012-1 (código 41)", pref:"41", color:"orange", total:173,
+ areas:{ dis:["Talleres de diseño y urbanismo","pink"], tec:["Tecnología, estructuras y construcción","orange"], hist:["Historia, teoría y patrimonio","blue"], exp:["Expresión gráfica y computación","green"], bas:["Ciencias básicas","teal"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales y trabajo de grado","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
+ notes:[
+  "<b>4100006</b>: primera etapa (inducción) del servicio comunitario, requiere hasta el 5.º semestre aprobado y 99 UC. <b>4100007/4100008</b>: ejecución del proyecto.",
+  "Taller de Diseño IX (Trabajo de Grado I) exige hasta el 8.º semestre aprobado y 154 UC; Taller de Diseño X exige además 167 UC.",
+  "Total de horas de la carrera: 4860 HC."
+ ],
+ sem:[
+ [
+  {c:"4101271",n:"Taller de diseño I (integral)",ht:4,hp:9,hl:0,uc:7,a:"dis",p:[]},
+  {c:"4101141",n:"Matemáticas I",ht:3,hp:2,hl:0,uc:4,a:"bas",p:[]},
+  {c:"4101121",n:"Lenguaje y comunicación",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4103121",n:"Metodología de la investigación I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4102121",n:"Actividad de orientación",ht:0,hp:4,hl:0,uc:2,a:"int",p:[]},
+  {c:"4101111",n:"Act. de formación cultural I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4102111",n:"Educación salud física y deportes I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4101252",n:"Taller de diseño II",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4101271"]},
+  {c:"4101232",n:"Geometría descriptiva",ht:1,hp:4,hl:0,uc:3,a:"exp",p:["4101271"]},
+  {c:"4102232",n:"Dibujo",ht:2,hp:2,hl:0,uc:3,a:"exp",p:["4101271"]},
+  {c:"4101242",n:"Matemáticas II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4101141"]},
+  {c:"4101122",n:"Inglés I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4101112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4102112",n:"Educación salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4101253",n:"Taller de diseño III",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4102232","4101252","4101232"]},
+  {c:"4102233",n:"Teoría de la forma",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101252"]},
+  {c:"4101233",n:"Estructuras I",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4101242"]},
+  {c:"4101243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4101242"]},
+  {c:"4101223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4101122"]},
+  {c:"4101333",n:"Electiva I",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"38 UC"}
+ ],
+ [
+  {c:"4101354",n:"Taller de diseño IV",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4101233","4101253"]},
+  {c:"4102334",n:"Historia de la arquitectura I",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4102233"]},
+  {c:"4103334",n:"Estructuras II",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4101233"]},
+  {c:"4104334",n:"Construcción I",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4101233"]},
+  {c:"4101324",n:"Acondicionamiento ambiental",ht:2,hp:0,hl:0,uc:2,a:"tec",p:["4101252"]},
+  {c:"4101224",n:"Informática",ht:1,hp:2,hl:0,uc:2,a:"exp",p:["4101242"]},
+  {c:"4101334",n:"Electiva II",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"58 UC"}
+ ],
+ [
+  {c:"4101355",n:"Taller de diseño V",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4101354","4101324"]},
+  {c:"4102335",n:"Historia de la arquitectura II",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4102334"]},
+  {c:"4103335",n:"Construcción II",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4104334"]},
+  {c:"4104335",n:"Estructuras III",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4101243","4103334"]},
+  {c:"4101235",n:"Arquitectura e impacto ambiental",ht:3,hp:0,hl:0,uc:3,a:"tec",p:["4101324"]},
+  {c:"4101335",n:"Electiva III",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"79 UC"}
+ ],
+ [
+  {c:"4101356",n:"Taller de diseño VI",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4101355","4103335"]},
+  {c:"4102336",n:"Historia de la arquitectura III",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4102335"]},
+  {c:"4103336",n:"Construcción III",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4103335"]},
+  {c:"4104336",n:"Estructuras IV",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4104335"]},
+  {c:"4101236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4103121"],px:"99 UC"},
+  {c:"4101336",n:"Electiva IV",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"99 UC"},
+  {c:"4100006",n:"Taller de inducción al servicio comunitario",ht:2,hp:2,hl:0,uc:0,a:"soc",p:[],px:"Hasta 5.º sem. aprob. / 99 UC"}
+ ],
+ [
+  {c:"4101357",n:"Taller de diseño VII",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4101356","4104336"]},
+  {c:"4101347",n:"Proyecto de estructuras",ht:2,hp:4,hl:0,uc:4,a:"tec",p:["4101356","4104336"]},
+  {c:"4103337",n:"Urbanismo",ht:2,hp:2,hl:0,uc:3,a:"dis",p:["4101355"]},
+  {c:"4102337",n:"Historia de la arquitectura IV",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4102336"]},
+  {c:"4101437",n:"Pasantías I",ht:0,hp:6,hl:0,uc:3,a:"prac",p:["4101356"],px:"119 UC"},
+  {c:"4101337",n:"Electiva V",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"119 UC"},
+  {c:"4100007",n:"Proyecto de servicio comunitario",ht:2,hp:2,hl:0,uc:0,a:"soc",p:["4100006"],px:"119 UC"}
+ ],
+ [
+  {c:"4101358",n:"Taller de diseño VIII",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4101357","4103337"]},
+  {c:"4101438",n:"Conservación y restauración de monumentos",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101357"]},
+  {c:"4102338",n:"Historia de la tecnología",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4102337","4101357"]},
+  {c:"4101338",n:"Electiva VI",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"140 UC"},
+  {c:"4100008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4100007"]}
+ ],
+ [
+  {c:"4101379",n:"Taller de diseño IX (Trab. de grado I)",ht:2,hp:10,hl:0,uc:7,a:"prac",p:[],px:"Hasta 8.º sem. aprob. / 154 UC"},
+  {c:"4102339",n:"Ética y deontología profesional",ht:3,hp:0,hl:0,uc:3,a:"int",p:[],px:"154 UC"},
+  {c:"4101339",n:"Electiva VII",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"154 UC"}
+ ],
+ [
+  {c:"4113610",n:"Taller de diseño X (Trabajo de grado II)",ht:2,hp:12,hl:0,uc:6,a:"prac",p:["4101379"],px:"167 UC"}
+ ]]
+},
+civ: {
+ title:"Ingeniería Civil", plan:"Plan de estudios 2012-1 (código 42)", pref:"42", color:"blue", total:190,
+ areas:{ bas:["Ciencias básicas","teal"], est:["Estructuras y concreto","pink"], hid:["Vías, hidráulica, suelos y topografía","orange"], ges:["Construcción y gestión de obras","blue"], graf:["Expresión gráfica y computación","green"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales y trabajo de grado","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
+ notes:[
+  "<b>4200006</b>: inducción del servicio comunitario, requiere hasta el 5.º semestre aprobado y 100 UC. <b>4200007/4200008</b>: ejecución del proyecto.",
+  "Proyecto de Investigación exige hasta el 8.º semestre aprobado y 161 UC. Trabajo de Grado y Pasantía exigen 176 UC.",
+  "Total de horas de la carrera: 5526 HC."
+ ],
+ sem:[
+ [
+  {c:"4201141",n:"Matemáticas I",ht:3,hp:2,hl:0,uc:4,a:"bas",p:[]},
+  {c:"4201131",n:"Química",ht:2,hp:2,hl:3,uc:3,a:"bas",p:[]},
+  {c:"4201221",n:"Introducción a la ingeniería civil",ht:1,hp:2,hl:0,uc:2,a:"ges",p:[]},
+  {c:"4201121",n:"Lenguaje y comunicación",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4203121",n:"Metodología de la investigación I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4202121",n:"Actividad de orientación",ht:0,hp:4,hl:0,uc:2,a:"int",p:[]},
+  {c:"4201111",n:"Act. de formación cultural I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4202111",n:"Educación salud física y deportes I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4201242",n:"Matemáticas II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4201141"]},
+  {c:"4201232",n:"Álgebra lineal",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4201141"]},
+  {c:"4202232",n:"Física I",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4201141"]},
+  {c:"4204232",n:"Dibujo",ht:2,hp:2,hl:0,uc:3,a:"graf",p:[]},
+  {c:"4203232",n:"Geometría descriptiva",ht:1,hp:4,hl:0,uc:3,a:"graf",p:["4204232"]},
+  {c:"4201122",n:"Inglés I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4201112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4202112",n:"Educación salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4201243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4201232","4201242"]},
+  {c:"4202243",n:"Física II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4202232","4201242"]},
+  {c:"4201133",n:"Estadística",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4201242"]},
+  {c:"4201333",n:"Mecánica estática",ht:2,hp:3,hl:0,uc:3,a:"est",p:["4202232","4201242"]},
+  {c:"4201233",n:"Informática",ht:2,hp:0,hl:2,uc:3,a:"graf",p:["4201232","4201242"]},
+  {c:"4201323",n:"Dibujo de proyectos",ht:1,hp:3,hl:0,uc:2,a:"graf",p:["4203232","4204232"]},
+  {c:"4201223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4201122"]}
+ ],
+ [
+  {c:"4201244",n:"Matemáticas IV",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4201243"]},
+  {c:"4201224",n:"Laboratorio de física",ht:1,hp:0,hl:3,uc:2,a:"bas",p:["4202243","4201243"]},
+  {c:"4202334",n:"Resistencia de materiales I",ht:2,hp:2,hl:0,uc:3,a:"est",p:["4201333","4201243"]},
+  {c:"4201324",n:"Mecánica de fluidos I",ht:1,hp:2,hl:0,uc:2,a:"hid",p:["4201333","4201243"]},
+  {c:"4202344",n:"Topografía",ht:2,hp:2,hl:3,uc:4,a:"hid",p:["4201323"]},
+  {c:"4201344",n:"Materiales de construcción",ht:2,hp:2,hl:2,uc:4,a:"ges",p:["4201133"]},
+  {c:"4202324",n:"Electiva I",ht:2,hp:0,hl:0,uc:2,a:"ele",p:[],px:"58 UC"}
+ ],
+ [
+  {c:"4201345",n:"Resistencia de materiales II",ht:2,hp:4,hl:0,uc:4,a:"est",p:["4202334"]},
+  {c:"4203345",n:"Mecánica de suelos",ht:2,hp:2,hl:2,uc:4,a:"hid",p:["4202344","4202334"]},
+  {c:"4202345",n:"Mecánica de fluidos II",ht:2,hp:1,hl:3,uc:4,a:"hid",p:["4201324","4201244"]},
+  {c:"4202335",n:"Vías de comunicación I",ht:2,hp:2,hl:0,uc:3,a:"hid",p:["4202344"]},
+  {c:"4201235",n:"Geología",ht:1,hp:2,hl:2,uc:3,a:"hid",p:["4202344"]},
+  {c:"4201335",n:"Electiva II",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"79 UC"}
+ ],
+ [
+  {c:"4201346",n:"Estructuras I",ht:3,hp:2,hl:0,uc:4,a:"est",p:["4201345"]},
+  {c:"4204336",n:"Concreto I",ht:2,hp:3,hl:0,uc:3,a:"est",p:["4201345"]},
+  {c:"4203336",n:"Vías de comunicación II",ht:2,hp:3,hl:0,uc:3,a:"hid",p:["4202335"]},
+  {c:"4202336",n:"Instalaciones sanitarias",ht:2,hp:3,hl:0,uc:3,a:"hid",p:["4202345","4201323"]},
+  {c:"4201326",n:"Administración e inspección de obras",ht:1,hp:3,hl:0,uc:2,a:"ges",p:["4201344"]},
+  {c:"4201236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4203121"],px:"100 UC"},
+  {c:"4201336",n:"Electiva III",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"100 UC"},
+  {c:"4200006",n:"Taller de inducción al servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:[],px:"Hasta 5.º sem. aprob. / 100 UC"}
+ ],
+ [
+  {c:"4201347",n:"Estructuras II",ht:3,hp:2,hl:0,uc:4,a:"est",p:["4201346"]},
+  {c:"4201337",n:"Concreto II",ht:2,hp:2,hl:0,uc:3,a:"est",p:["4204336"]},
+  {c:"4202347",n:"Pavimentos",ht:3,hp:2,hl:0,uc:4,a:"hid",p:["4203345","4203336"]},
+  {c:"4202337",n:"Hidrología",ht:2,hp:2,hl:0,uc:3,a:"hid",p:["4202345"]},
+  {c:"4201227",n:"Construcción",ht:1,hp:3,hl:0,uc:2,a:"ges",p:["4201326"]},
+  {c:"4203337",n:"Mantenimiento",ht:2,hp:3,hl:0,uc:3,a:"ges",p:["4201133","4201326"]},
+  {c:"4201327",n:"Electiva IV",ht:1,hp:2,hl:0,uc:2,a:"ele",p:[],px:"121 UC"},
+  {c:"4200007",n:"Proyecto de servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4200006"],px:"121 UC"}
+ ],
+ [
+  {c:"4201348",n:"Fundaciones y muros",ht:3,hp:2,hl:0,uc:4,a:"est",p:["4201337","4203345"]},
+  {c:"4202328",n:"Concreto pretensado",ht:1,hp:2,hl:0,uc:2,a:"est",p:["4201347","4201337"]},
+  {c:"4203348",n:"Proyecto de estructura acero y madera",ht:2,hp:4,hl:0,uc:4,a:"est",p:["4201347"]},
+  {c:"4202348",n:"Acueductos, cloacas y drenajes",ht:2,hp:4,hl:0,uc:4,a:"hid",p:["4202345"]},
+  {c:"4201338",n:"Técnicas de construcción",ht:2,hp:2,hl:0,uc:3,a:"ges",p:["4201227"]},
+  {c:"4201328",n:"Electiva V",ht:1,hp:2,hl:0,uc:2,a:"ele",p:[],px:"142 UC"},
+  {c:"4200008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4200007"]}
+ ],
+ [
+  {c:"4201239",n:"Puentes",ht:2,hp:2,hl:0,uc:3,a:"est",p:["4201348","4202328"]},
+  {c:"4201329",n:"Higiene y seguridad industrial",ht:1,hp:2,hl:0,uc:2,a:"ges",p:[],px:"161 UC"},
+  {c:"4201449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"Hasta 8.º sem. aprob. / 161 UC"},
+  {c:"4202339",n:"Ética y deontología profesional",ht:3,hp:0,hl:0,uc:3,a:"int",p:[],px:"161 UC"},
+  {c:"4201339",n:"Electiva VI",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"161 UC"}
+ ],
+ [
+  {c:"4214810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"176 UC"},
+  {c:"4214610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:[],px:"176 UC"}
+ ]]
+},
+ele: {
+ title:"Ingeniería Eléctrica", plan:"Plan de estudios 2012-1 (código 43)", pref:"43", color:"teal", total:183,
+ areas:{ bas:["Ciencias básicas","teal"], cir:["Circuitos, electrónica y control","pink"], pot:["Potencia y máquinas eléctricas","orange"], comp:["Computación y dibujo","green"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales y trabajo de grado","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
+ notes:[
+  "<b>4300006</b>: inducción del servicio comunitario, requiere hasta el 5.º semestre aprobado y 92 UC. <b>4300007/4300008</b>: ejecución del proyecto.",
+  "Proyecto de Investigación exige hasta el 8.º semestre aprobado y 150 UC. Trabajo de Grado y Pasantía exigen 169 UC.",
+  "Total de horas de la carrera: 5400 HC."
+ ],
+ sem:[
+ [
+  {c:"4301141",n:"Matemáticas I",ht:3,hp:2,hl:0,uc:4,a:"bas",p:[]},
+  {c:"4301241",n:"Química",ht:2,hp:2,hl:3,uc:4,a:"bas",p:[]},
+  {c:"4301221",n:"Introducción a la ingeniería eléctrica",ht:1,hp:2,hl:0,uc:2,a:"cir",p:[]},
+  {c:"4301121",n:"Lenguaje y comunicación",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4303121",n:"Metodología de la investigación I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4302121",n:"Actividad de orientación",ht:0,hp:4,hl:0,uc:2,a:"int",p:[]},
+  {c:"4301111",n:"Act. de formación cultural I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4302111",n:"Educación salud física y deportes I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4301242",n:"Matemáticas II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4301141"]},
+  {c:"4301232",n:"Álgebra lineal",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4301141"]},
+  {c:"4302232",n:"Física I",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4301141"]},
+  {c:"4301122",n:"Inglés I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4301112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4302112",n:"Educación salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4301243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4301242"]},
+  {c:"4302243",n:"Física II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4302232","4301242"]},
+  {c:"4302233",n:"Geometría analítica",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4301242"]},
+  {c:"4301233",n:"Dibujo",ht:2,hp:2,hl:0,uc:3,a:"comp",p:[]},
+  {c:"4301223",n:"Informática",ht:1,hp:2,hl:0,uc:2,a:"comp",p:["4301242"]},
+  {c:"4302223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4301122"]}
+ ],
+ [
+  {c:"4301244",n:"Matemáticas IV",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4301243"]},
+  {c:"4301224",n:"Laboratorio de física",ht:1,hp:0,hl:3,uc:2,a:"bas",p:["4302243"]},
+  {c:"4301354",n:"Circuitos eléctricos I",ht:3,hp:2,hl:3,uc:5,a:"cir",p:["4302243"]},
+  {c:"4302244",n:"Programación",ht:2,hp:2,hl:2,uc:4,a:"comp",p:["4301223"]},
+  {c:"4302334",n:"Estadística",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4301242"]},
+  {c:"4301334",n:"Electiva I",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"50 UC"}
+ ],
+ [
+  {c:"4301355",n:"Circuitos eléctricos II",ht:3,hp:2,hl:3,uc:5,a:"cir",p:["4301354"]},
+  {c:"4301245",n:"Electrónica",ht:2,hp:3,hl:3,uc:4,a:"cir",p:["4301354"]},
+  {c:"4302335",n:"Teoría electromagnética",ht:2,hp:2,hl:0,uc:3,a:"cir",p:["4301354","4301244"]},
+  {c:"4303335",n:"Análisis numérico",ht:2,hp:2,hl:0,uc:3,a:"comp",p:["4302244","4301244"]},
+  {c:"4301235",n:"Termodinámica y máquinas térmicas",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4301241","4301224"]},
+  {c:"4301335",n:"Electiva II",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"71 UC"}
+ ],
+ [
+  {c:"4301346",n:"Mediciones eléctricas",ht:2,hp:2,hl:2,uc:4,a:"cir",p:["4301355"]},
+  {c:"4303336",n:"Máquinas eléctricas I",ht:1,hp:2,hl:2,uc:3,a:"pot",p:["4301355"]},
+  {c:"4302346",n:"Teoría de control",ht:2,hp:2,hl:3,uc:4,a:"cir",p:["4302335"]},
+  {c:"4302336",n:"Comunicaciones",ht:2,hp:1,hl:2,uc:3,a:"cir",p:["4302335"]},
+  {c:"4301236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4303121"],px:"92 UC"},
+  {c:"4301336",n:"Electiva III",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"92 UC"},
+  {c:"4300006",n:"Taller de inducción al servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:[],px:"Hasta 5.º sem. aprob. / 92 UC"}
+ ],
+ [
+  {c:"4301347",n:"Electrónica industrial",ht:2,hp:2,hl:3,uc:4,a:"cir",p:["4301245"]},
+  {c:"4302347",n:"Circuitos digitales y microprocesadores",ht:2,hp:2,hl:3,uc:4,a:"cir",p:["4301245"]},
+  {c:"4302337",n:"Transmisión de energía eléctrica I",ht:2,hp:2,hl:0,uc:3,a:"pot",p:["4303336"]},
+  {c:"4303337",n:"Máquinas eléctricas II",ht:1,hp:2,hl:2,uc:3,a:"pot",p:["4303336","4302335"]},
+  {c:"4301327",n:"Tecnología eléctrica",ht:1,hp:3,hl:0,uc:2,a:"cir",p:["4303336","4302336"]},
+  {c:"4301337",n:"Electiva IV",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"112 UC"},
+  {c:"4300007",n:"Proyecto de servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4300006"],px:"112 UC"}
+ ],
+ [
+  {c:"4301328",n:"Análisis de sistemas de potencia I",ht:1,hp:3,hl:0,uc:2,a:"pot",p:["4302337","4303337"]},
+  {c:"4302338",n:"Máquinas eléctricas III",ht:1,hp:2,hl:2,uc:3,a:"pot",p:["4303337"]},
+  {c:"4303338",n:"Transmisión de energía eléctrica II",ht:2,hp:2,hl:0,uc:3,a:"pot",p:["4302337"]},
+  {c:"4304338",n:"Plantas eléctricas y subestaciones",ht:2,hp:2,hl:0,uc:3,a:"pot",p:["4303337"]},
+  {c:"4305338",n:"Iluminación e instalaciones eléctricas",ht:2,hp:2,hl:0,uc:3,a:"pot",p:["4303337"]},
+  {c:"4302328",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"131 UC"},
+  {c:"4301338",n:"Electiva V",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"131 UC"},
+  {c:"4300008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4300007"]}
+ ],
+ [
+  {c:"4301349",n:"Controles eléctricos",ht:2,hp:3,hl:0,uc:4,a:"pot",p:["4301347"]},
+  {c:"4301429",n:"Sistemas de distribución",ht:1,hp:3,hl:0,uc:2,a:"pot",p:["4301328","4304338"]},
+  {c:"4302339",n:"Análisis de sistemas de potencia II",ht:1,hp:2,hl:2,uc:3,a:"pot",p:["4303335","4301328"]},
+  {c:"4303339",n:"Protección de sistemas eléctricos",ht:1,hp:2,hl:2,uc:3,a:"pot",p:["4301328"]},
+  {c:"4301449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"Hasta 8.º sem. aprob. / 150 UC"},
+  {c:"4301339",n:"Electiva VI",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"150 UC"}
+ ],
+ [
+  {c:"4314610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:[],px:"169 UC"},
+  {c:"4314810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"169 UC"}
+ ]]
+},
+eln: {
+ title:"Ingeniería Electrónica", plan:"Plan de estudios 2012-1 (código 44)", pref:"44", color:"purple", total:184,
+ areas:{ bas:["Ciencias básicas","teal"], elc:["Electrónica, señales y comunicaciones","pink"], ctl:["Control, potencia e instrumentación","orange"], comp:["Computación y dibujo","green"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales y trabajo de grado","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
+ notes:[
+  "<b>4400006</b>: inducción del servicio comunitario, requiere hasta el 5.º semestre aprobado y 91 UC. <b>4400007/4400008</b>: ejecución del proyecto.",
+  "Proyecto de Investigación exige hasta el 8.º semestre aprobado y 150 UC. Trabajo de Grado y Pasantía exigen 170 UC.",
+  "Total de horas de la carrera: 5328 HC."
+ ],
+ sem:[
+ [
+  {c:"4401141",n:"Matemáticas I",ht:3,hp:2,hl:0,uc:4,a:"bas",p:[]},
+  {c:"4401241",n:"Química",ht:2,hp:2,hl:3,uc:4,a:"bas",p:[]},
+  {c:"4401221",n:"Introducción a la ingeniería electrónica",ht:1,hp:2,hl:0,uc:2,a:"elc",p:[]},
+  {c:"4401121",n:"Lenguaje y comunicación",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4403121",n:"Metodología de la investigación I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4402121",n:"Actividad de orientación",ht:0,hp:4,hl:0,uc:2,a:"int",p:[]},
+  {c:"4401111",n:"Act. de formación cultural I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4402111",n:"Educación salud física y deportes I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4401242",n:"Matemáticas II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4401141"]},
+  {c:"4401232",n:"Álgebra lineal",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4401141"]},
+  {c:"4402232",n:"Física I",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4401141"]},
+  {c:"4401122",n:"Inglés I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4401112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4402112",n:"Educación salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4401243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4401242"]},
+  {c:"4402243",n:"Física II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4402232","4401242"]},
+  {c:"4402233",n:"Geometría analítica",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4401242"]},
+  {c:"4401233",n:"Dibujo",ht:2,hp:2,hl:0,uc:3,a:"comp",p:[]},
+  {c:"4401223",n:"Informática",ht:1,hp:2,hl:0,uc:2,a:"comp",p:["4401242"]},
+  {c:"4402223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4401122"]}
+ ],
+ [
+  {c:"4401244",n:"Matemáticas IV",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4401243"]},
+  {c:"4401224",n:"Laboratorio de física",ht:1,hp:0,hl:3,uc:2,a:"bas",p:["4402243"]},
+  {c:"4401354",n:"Circuitos eléctricos I",ht:3,hp:2,hl:3,uc:5,a:"elc",p:["4402243"]},
+  {c:"4402244",n:"Programación",ht:2,hp:2,hl:2,uc:4,a:"comp",p:["4401223"]},
+  {c:"4402334",n:"Estadística",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4401242"]},
+  {c:"4401334",n:"Electiva I",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"50 UC"}
+ ],
+ [
+  {c:"4401245",n:"Electrónica I",ht:2,hp:3,hl:3,uc:4,a:"elc",p:["4401354"]},
+  {c:"4401345",n:"Circuitos eléctricos II",ht:3,hp:2,hl:3,uc:4,a:"elc",p:["4401354"]},
+  {c:"4402335",n:"Teoría electromagnética",ht:2,hp:2,hl:0,uc:3,a:"elc",p:["4401354","4401244"]},
+  {c:"4404335",n:"Análisis de señales",ht:2,hp:2,hl:0,uc:3,a:"elc",p:["4401244","4401354"]},
+  {c:"4403335",n:"Análisis numérico",ht:2,hp:2,hl:0,uc:3,a:"comp",p:["4401244","4402244"]},
+  {c:"4401335",n:"Electiva II",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"71 UC"}
+ ],
+ [
+  {c:"4401346",n:"Electrónica II",ht:2,hp:2,hl:2,uc:4,a:"elc",p:["4401245"]},
+  {c:"4403346",n:"Sistemas digitales I",ht:2,hp:2,hl:3,uc:4,a:"elc",p:["4401245"]},
+  {c:"4402346",n:"Mediciones eléctricas",ht:2,hp:2,hl:2,uc:4,a:"ctl",p:["4401345"]},
+  {c:"4401336",n:"Comunicaciones",ht:2,hp:1,hl:2,uc:3,a:"elc",p:["4402335","4404335"]},
+  {c:"4401236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4403121"],px:"91 UC"},
+  {c:"4401326",n:"Electiva III",ht:3,hp:0,hl:0,uc:2,a:"ele",p:[],px:"91 UC"},
+  {c:"4400006",n:"Taller de inducción al servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:[],px:"Hasta 5.º sem. aprob. / 91 UC"}
+ ],
+ [
+  {c:"4402347",n:"Electrónica III",ht:2,hp:2,hl:3,uc:4,a:"elc",p:["4401346"]},
+  {c:"4401347",n:"Sistemas digitales II",ht:2,hp:2,hl:2,uc:4,a:"elc",p:["4403346"]},
+  {c:"4403347",n:"Teoría de control",ht:2,hp:2,hl:2,uc:4,a:"ctl",p:["4404335"]},
+  {c:"4402337",n:"Microondas",ht:3,hp:0,hl:0,uc:3,a:"elc",p:["4401336"]},
+  {c:"4401327",n:"Laboratorio de comunicaciones y microondas",ht:1,hp:0,hl:3,uc:2,a:"elc",p:["4401336","4402337"]},
+  {c:"4401337",n:"Electiva IV",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"111 UC"},
+  {c:"4400007",n:"Proyecto de servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4400006"],px:"111 UC"}
+ ],
+ [
+  {c:"4401348",n:"Instrumentación electrónica",ht:2,hp:2,hl:2,uc:4,a:"ctl",p:["4402347"]},
+  {c:"4402338",n:"Electrónica de potencia I",ht:2,hp:2,hl:0,uc:3,a:"ctl",p:["4402347"]},
+  {c:"4403338",n:"Instrumentación industrial",ht:2,hp:0,hl:3,uc:3,a:"ctl",p:["4403347","4402346"]},
+  {c:"4404338",n:"Teoría moderna de control",ht:2,hp:2,hl:0,uc:3,a:"ctl",p:["4403347"]},
+  {c:"4405338",n:"Radiación y propagación",ht:2,hp:2,hl:0,uc:3,a:"elc",p:["4402337"]},
+  {c:"4401338",n:"Electiva V",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"131 UC"},
+  {c:"4400008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4400007"]}
+ ],
+ [
+  {c:"4401349",n:"Electrónica de potencia II",ht:3,hp:2,hl:0,uc:4,a:"ctl",p:["4402338"]},
+  {c:"4402329",n:"Proyecto de control",ht:1,hp:0,hl:2,uc:2,a:"ctl",p:["4403338"]},
+  {c:"4402339",n:"Control de procesos",ht:2,hp:2,hl:0,uc:3,a:"ctl",p:["4403338","4402329"]},
+  {c:"4403329",n:"Laboratorio de electrónica y potencia",ht:1,hp:0,hl:3,uc:2,a:"ctl",p:["4402338","4401349"]},
+  {c:"4401449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"Hasta 8.º sem. aprob. / 150 UC"},
+  {c:"4401329",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"150 UC"},
+  {c:"4401339",n:"Electiva VI",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"150 UC"}
+ ],
+ [
+  {c:"4414610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:[],px:"170 UC"},
+  {c:"4414810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"170 UC"}
+ ]]
+},
+ind: {
+ title:"Ingeniería Industrial", plan:"Plan de estudios 2012-1 (código 45)", pref:"45", color:"green", total:184,
+ areas:{ bas:["Ciencias básicas","teal"], prod:["Producción, calidad y operaciones","pink"], mec:["Mecánica, materiales y energía","orange"], ges:["Gestión y economía","blue"], comp:["Computación y dibujo","green"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales y trabajo de grado","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
+ notes:[
+  "<b>4500006</b>: inducción del servicio comunitario, requiere hasta el 5.º semestre aprobado y 91 UC. <b>4500007/4500008</b>: ejecución del proyecto.",
+  "Proyecto de Investigación exige hasta el 8.º semestre aprobado y 151 UC. Trabajo de Grado y Pasantía exigen 170 UC.",
+  "Total de horas de la carrera: 5202 HC."
+ ],
+ sem:[
+ [
+  {c:"4501141",n:"Matemáticas I",ht:3,hp:2,hl:0,uc:4,a:"bas",p:[]},
+  {c:"4501241",n:"Química",ht:2,hp:2,hl:3,uc:4,a:"bas",p:[]},
+  {c:"4501221",n:"Introducción a la ingeniería industrial",ht:1,hp:2,hl:0,uc:2,a:"ges",p:[]},
+  {c:"4501121",n:"Lenguaje y comunicación",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4503121",n:"Metodología de la investigación I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4502121",n:"Actividad de orientación",ht:0,hp:4,hl:0,uc:2,a:"int",p:[]},
+  {c:"4501111",n:"Act. de formación cultural I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4502111",n:"Educación salud física y deportes I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4501242",n:"Matemáticas II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4501141"]},
+  {c:"4501232",n:"Álgebra lineal",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4501141"]},
+  {c:"4502232",n:"Física I",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4501141"]},
+  {c:"4503232",n:"Dibujo I",ht:2,hp:2,hl:0,uc:3,a:"comp",p:[]},
+  {c:"4501122",n:"Inglés I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4501112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4502112",n:"Educación salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4501243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4501242"]},
+  {c:"4502243",n:"Física II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4502232","4501242"]},
+  {c:"4501233",n:"Informática",ht:1,hp:2,hl:2,uc:3,a:"comp",p:["4501242"]},
+  {c:"4501333",n:"Dibujo II",ht:2,hp:2,hl:0,uc:3,a:"comp",p:["4503232"]},
+  {c:"4502223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4501122"]}
+ ],
+ [
+  {c:"4501244",n:"Matemáticas IV",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4501243"]},
+  {c:"4501224",n:"Laboratorio de física",ht:1,hp:0,hl:3,uc:2,a:"bas",p:["4502243"]},
+  {c:"4501234",n:"Programación",ht:1,hp:2,hl:2,uc:3,a:"comp",p:["4501233"]},
+  {c:"4501324",n:"Dibujo de máquinas",ht:1,hp:3,hl:0,uc:2,a:"comp",p:["4501333"]},
+  {c:"4501344",n:"Circuitos eléctricos",ht:2,hp:2,hl:2,uc:4,a:"mec",p:["4502243"]},
+  {c:"4502334",n:"Estadística I",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4501242"]},
+  {c:"4501334",n:"Electiva I",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"51 UC"}
+ ],
+ [
+  {c:"4501345",n:"Mecánica aplicada",ht:3,hp:2,hl:0,uc:4,a:"mec",p:["4502232","4501244"]},
+  {c:"4504335",n:"Termodinámica",ht:2,hp:2,hl:0,uc:3,a:"mec",p:["4501241","4501244"]},
+  {c:"4502335",n:"Ingeniería de costos",ht:2,hp:2,hl:0,uc:3,a:"ges",p:["4502334"]},
+  {c:"4503335",n:"Análisis numérico",ht:2,hp:2,hl:0,uc:3,a:"comp",p:["4501244","4501234"]},
+  {c:"4505335",n:"Estadística II",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4502334"]},
+  {c:"4501335",n:"Electiva II",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"72 UC"}
+ ],
+ [
+  {c:"4501346",n:"Resistencia y ensayo de los materiales",ht:2,hp:2,hl:3,uc:4,a:"mec",p:["4501345"]},
+  {c:"4501326",n:"Tecnología de los materiales",ht:1,hp:2,hl:0,uc:2,a:"mec",p:["4501345","4501346"]},
+  {c:"4502336",n:"Investigación de operaciones I",ht:2,hp:2,hl:0,uc:3,a:"prod",p:["4503335"]},
+  {c:"4503336",n:"Control de calidad",ht:2,hp:2,hl:0,uc:3,a:"prod",p:["4505335"]},
+  {c:"4504336",n:"Ingeniería química",ht:2,hp:2,hl:0,uc:3,a:"mec",p:["4504335"]},
+  {c:"4501236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4503121"],px:"91 UC"},
+  {c:"4501336",n:"Electiva III",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"91 UC"},
+  {c:"4500006",n:"Taller de inducción al servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:[],px:"Hasta 5.º sem. aprob. / 91 UC"}
+ ],
+ [
+  {c:"4501347",n:"Ingeniería de trabajo",ht:2,hp:2,hl:2,uc:4,a:"prod",p:["4502336","4502335"]},
+  {c:"4504337",n:"Investigación de operaciones II",ht:2,hp:2,hl:0,uc:3,a:"prod",p:["4502336"]},
+  {c:"4502337",n:"Elementos de máquinas",ht:2,hp:2,hl:0,uc:3,a:"mec",p:["4501324","4501346"]},
+  {c:"4502347",n:"Fenómenos de transporte",ht:2,hp:2,hl:3,uc:4,a:"mec",p:["4504336"]},
+  {c:"4503337",n:"Ingeniería económica",ht:2,hp:2,hl:0,uc:3,a:"ges",p:["4502335"]},
+  {c:"4501337",n:"Electiva IV",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"112 UC"},
+  {c:"4500007",n:"Proyecto de servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4500006"],px:"112 UC"}
+ ],
+ [
+  {c:"4501338",n:"Plantas industriales",ht:2,hp:2,hl:0,uc:3,a:"prod",p:["4501347"]},
+  {c:"4501348",n:"Transferencia de calor",ht:3,hp:2,hl:0,uc:4,a:"mec",p:["4502347"]},
+  {c:"4502338",n:"Mantenimiento industrial",ht:2,hp:2,hl:0,uc:3,a:"prod",p:["4505335"],px:"132 UC"},
+  {c:"4502348",n:"Procesos de manufactura",ht:2,hp:2,hl:2,uc:4,a:"prod",p:["4501346","4501326"]},
+  {c:"4503338",n:"Planificación y control de la producción",ht:2,hp:2,hl:0,uc:3,a:"prod",p:["4501347"]},
+  {c:"4501328",n:"Electiva V",ht:1,hp:2,hl:0,uc:2,a:"ele",p:[],px:"132 UC"},
+  {c:"4500008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4500007"]}
+ ],
+ [
+  {c:"4502339",n:"Investigación de mercado",ht:2,hp:2,hl:0,uc:3,a:"ges",p:["4501338"],px:"151 UC"},
+  {c:"4503339",n:"Gerencia industrial",ht:2,hp:2,hl:0,uc:3,a:"ges",p:["4503337"],px:"151 UC"},
+  {c:"4503329",n:"Administración de personal",ht:1,hp:2,hl:0,uc:2,a:"ges",p:[],px:"151 UC"},
+  {c:"4502329",n:"Higiene y seguridad industrial",ht:1,hp:2,hl:0,uc:2,a:"ges",p:[],px:"151 UC"},
+  {c:"4501449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"Hasta 8.º sem. aprob. / 151 UC"},
+  {c:"4501329",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"151 UC"},
+  {c:"4501339",n:"Electiva VI",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"151 UC"}
+ ],
+ [
+  {c:"4514610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:[],px:"170 UC"},
+  {c:"4514810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"170 UC"}
+ ]]
+},
+mnt: {
+ title:"Ing. de Mantenimiento Mecánico", plan:"Plan de estudios 2012-1 (código 46)", pref:"46", color:"navy", total:184,
+ areas:{ bas:["Ciencias básicas","teal"], mec:["Mecánica y materiales","pink"], term:["Térmica y procesos de fabricación","orange"], man:["Mantenimiento y gestión","blue"], comp:["Computación, dibujo y electrotecnia","green"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales y trabajo de grado","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
+ notes:[
+  "<b>4600006</b>: inducción del servicio comunitario, requiere hasta el 5.º semestre aprobado y 94 UC. <b>4600007/4600008</b>: ejecución del proyecto.",
+  "Proyecto de Investigación exige hasta el 8.º semestre aprobado y 151 UC. Trabajo de Grado y Pasantía exigen 170 UC.",
+  "Total de horas de la carrera: 5346 HC."
+ ],
+ sem:[
+ [
+  {c:"4601141",n:"Matemáticas I",ht:3,hp:2,hl:0,uc:4,a:"bas",p:[]},
+  {c:"4601241",n:"Química I",ht:2,hp:2,hl:3,uc:4,a:"bas",p:[]},
+  {c:"4601221",n:"Intro. a la ing. de mantenimiento mecánico",ht:1,hp:2,hl:0,uc:2,a:"man",p:[]},
+  {c:"4601121",n:"Lenguaje y comunicación",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4603121",n:"Metodología de la investigación I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4602121",n:"Actividad de orientación",ht:0,hp:4,hl:0,uc:2,a:"int",p:[]},
+  {c:"4601111",n:"Act. de formación cultural I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4602111",n:"Educación salud física y deportes I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4601242",n:"Matemáticas II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4601141"]},
+  {c:"4601232",n:"Álgebra lineal",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4601141"]},
+  {c:"4601332",n:"Química II",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4601241"]},
+  {c:"4602232",n:"Física I",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4601141"]},
+  {c:"4603232",n:"Dibujo",ht:2,hp:2,hl:0,uc:3,a:"comp",p:[]},
+  {c:"4601122",n:"Inglés I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4601112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4602112",n:"Educación salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4601243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4601242"]},
+  {c:"4602243",n:"Física II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4602232","4601242"]},
+  {c:"4601333",n:"Mecánica estática",ht:2,hp:3,hl:0,uc:3,a:"mec",p:["4601242","4602232"]},
+  {c:"4601323",n:"Dibujo mecánico",ht:1,hp:3,hl:0,uc:2,a:"comp",p:["4603232","4601232"]},
+  {c:"4601223",n:"Informática",ht:1,hp:2,hl:0,uc:2,a:"comp",p:["4601242"]},
+  {c:"4602223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4601122"]}
+ ],
+ [
+  {c:"4601244",n:"Matemáticas IV",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4601243"]},
+  {c:"4601224",n:"Laboratorio de física",ht:1,hp:0,hl:3,uc:2,a:"bas",p:["4602243"]},
+  {c:"4601234",n:"Mecánica dinámica",ht:2,hp:3,hl:0,uc:3,a:"mec",p:["4601333","4601243"]},
+  {c:"4604334",n:"Ciencia de los materiales",ht:2,hp:3,hl:0,uc:3,a:"mec",p:["4601332"]},
+  {c:"4603334",n:"Termodinámica I",ht:2,hp:2,hl:0,uc:3,a:"term",p:["4601242","4601332"]},
+  {c:"4602334",n:"Estadística",ht:2,hp:2,hl:0,uc:3,a:"bas",p:["4601242"]},
+  {c:"4601334",n:"Electiva I",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"55 UC"}
+ ],
+ [
+  {c:"4604335",n:"Resistencia de materiales",ht:2,hp:2,hl:0,uc:3,a:"mec",p:["4604334","4601333"]},
+  {c:"4601325",n:"Laboratorio de materiales",ht:0,hp:0,hl:4,uc:2,a:"mec",p:["4604334","4601332"]},
+  {c:"4601345",n:"Mecánica de fluidos",ht:2,hp:1,hl:3,uc:4,a:"mec",p:["4603334"]},
+  {c:"4602335",n:"Mecanismos",ht:2,hp:2,hl:0,uc:3,a:"mec",p:["4601234","4601323"]},
+  {c:"4603335",n:"Matemáticas aplicada",ht:2,hp:3,hl:0,uc:3,a:"bas",p:["4601244"]},
+  {c:"4601335",n:"Electiva II",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"76 UC"}
+ ],
+ [
+  {c:"4601326",n:"Elementos de máquinas I",ht:1,hp:3,hl:0,uc:2,a:"mec",p:["4604335","4604334"]},
+  {c:"4602336",n:"Mantenimiento industrial",ht:2,hp:3,hl:0,uc:3,a:"man",p:["4601221","4602334"]},
+  {c:"4603336",n:"Termodinámica II",ht:2,hp:3,hl:0,uc:3,a:"term",p:["4601244","4603334"]},
+  {c:"4604336",n:"Proceso de fabricación I",ht:2,hp:3,hl:0,uc:3,a:"term",p:["4604334","4601323"]},
+  {c:"4602326",n:"Electrotecnia I",ht:1,hp:3,hl:0,uc:2,a:"comp",p:["4601224"]},
+  {c:"4601236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4603121"],px:"94 UC"},
+  {c:"4601336",n:"Electiva III",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"94 UC"},
+  {c:"4600006",n:"Taller de inducción al servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:[],px:"Hasta 5.º sem. aprob. / 94 UC"}
+ ],
+ [
+  {c:"4601347",n:"Transferencia de calor",ht:3,hp:2,hl:0,uc:4,a:"term",p:["4603336"]},
+  {c:"4604337",n:"Proceso de fabricación II",ht:2,hp:2,hl:0,uc:3,a:"term",p:["4601317","4604336"]},
+  {c:"4601317",n:"Laboratorio de proceso de fabricación",ht:0,hp:0,hl:3,uc:1,a:"term",p:["4604337"]},
+  {c:"4601327",n:"Electrotecnia II",ht:1,hp:3,hl:0,uc:2,a:"comp",p:["4602326"]},
+  {c:"4602337",n:"Planificación y control de mantenimiento",ht:2,hp:2,hl:0,uc:3,a:"man",p:["4602336"]},
+  {c:"4603337",n:"Control de calidad",ht:2,hp:2,hl:0,uc:3,a:"man",p:["4602334"]},
+  {c:"4602327",n:"Ingeniería económica",ht:1,hp:2,hl:0,uc:2,a:"man",p:["4602334"]},
+  {c:"4601337",n:"Electiva IV",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"113 UC"},
+  {c:"4600007",n:"Proyecto de servicio comunitario",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4600006"],px:"113 UC"}
+ ],
+ [
+  {c:"4603338",n:"Elementos de máquinas II",ht:2,hp:2,hl:0,uc:3,a:"mec",p:["4601326"]},
+  {c:"4602338",n:"Aire acondicionado",ht:2,hp:3,hl:0,uc:3,a:"term",p:["4603336","4601347"]},
+  {c:"4604338",n:"Corrosión",ht:2,hp:2,hl:0,uc:3,a:"mec",p:["4604337"]},
+  {c:"4601328",n:"Controles automáticos",ht:1,hp:3,hl:0,uc:2,a:"comp",p:["4603335","4601345"]},
+  {c:"4601318",n:"Laboratorio de mantenimiento",ht:0,hp:0,hl:2,uc:1,a:"man",p:["4602337"]},
+  {c:"4602328",n:"Higiene y seguridad industrial",ht:1,hp:2,hl:0,uc:2,a:"man",p:["4602336"]},
+  {c:"4601338",n:"Electiva V",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"134 UC"},
+  {c:"4600008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4600007"]}
+ ],
+ [
+  {c:"4602329",n:"Soldadura",ht:1,hp:2,hl:0,uc:2,a:"term",p:["4604337"]},
+  {c:"4602339",n:"Inspección y análisis de fallas",ht:2,hp:3,hl:0,uc:3,a:"man",p:["4602329"]},
+  {c:"4603329",n:"Laboratorio de instrumentación",ht:0,hp:0,hl:4,uc:2,a:"comp",p:["4601328"]},
+  {c:"4603339",n:"Lubricación industrial",ht:2,hp:2,hl:0,uc:3,a:"man",p:["4601318","4601345"]},
+  {c:"4601449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"Hasta 8.º sem. aprob. / 151 UC"},
+  {c:"4601329",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"151 UC"},
+  {c:"4601339",n:"Electiva VI",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"151 UC"}
+ ],
+ [
+  {c:"4614610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:[],px:"170 UC"},
+  {c:"4614810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"170 UC"}
+ ]]
+},
+dsi: {
+ title:"Ingeniería de Diseño Industrial", plan:"Plan de estudios 2012-1 (código 48)", pref:"48", color:"yellow", total:180,
+ areas:{ dis:["Diseño industrial, historia y creatividad","pink"], graf:["Expresión gráfica, modelos y computación","green"], bas:["Ciencias básicas","teal"], tec:["Materiales, mecánica y calidad","orange"], ges:["Gestión, producción y mercado","blue"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales y trabajo de grado","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
+ notes:[
+  "<b>4800006</b>: inducción del servicio comunitario, requiere hasta el 5.º semestre aprobado y 102 UC. <b>4800007/4800008</b>: ejecución del proyecto.",
+  "Diseño Industrial IX exige además 152 UC. Trabajo de Grado y Pasantía exigen 166 UC.",
+  "Total de horas de la carrera: 4806 HC."
+ ],
+ sem:[
+ [
+  {c:"4801251",n:"Diseño industrial I",ht:3,hp:4,hl:0,uc:5,a:"dis",p:[]},
+  {c:"4801231",n:"Dibujo I",ht:2,hp:2,hl:0,uc:3,a:"graf",p:[]},
+  {c:"4801141",n:"Matemáticas I",ht:3,hp:2,hl:0,uc:4,a:"bas",p:[]},
+  {c:"4801121",n:"Lenguaje y comunicación",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4803121",n:"Metodología de la investigación I",ht:1,hp:2,hl:0,uc:2,a:"int",p:[]},
+  {c:"4802121",n:"Actividad de orientación",ht:0,hp:4,hl:0,uc:2,a:"int",p:[]},
+  {c:"4802111",n:"Act. de formación cultural I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]},
+  {c:"4801111",n:"Educación salud física y deportes I",ht:0,hp:2,hl:0,uc:1,a:"int",p:[]}
+ ],
+ [
+  {c:"4801352",n:"Diseño industrial II",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801251"]},
+  {c:"4801332",n:"Dibujo II",ht:2,hp:2,hl:0,uc:3,a:"graf",p:["4801231"]},
+  {c:"4802332",n:"Diseño gráfico I",ht:2,hp:3,hl:0,uc:3,a:"graf",p:["4801231"]},
+  {c:"4801232",n:"Geometría descriptiva",ht:1,hp:4,hl:0,uc:3,a:"graf",p:["4801141"]},
+  {c:"4801242",n:"Matemáticas II",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4801141"]},
+  {c:"4802112",n:"Act. de formación cultural II",ht:0,hp:2,hl:0,uc:1,a:"int",p:["4802111"]},
+  {c:"4801112",n:"Educación salud física y deportes II",ht:0,hp:2,hl:0,uc:1,a:"int",p:["4801111"]}
+ ],
+ [
+  {c:"4801353",n:"Diseño industrial III",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801352"]},
+  {c:"4801333",n:"Diseño gráfico II",ht:2,hp:3,hl:0,uc:3,a:"graf",p:["4802332"]},
+  {c:"4802333",n:"Taller de modelos I",ht:2,hp:2,hl:0,uc:3,a:"graf",p:["4801251"]},
+  {c:"4801243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4801242"]},
+  {c:"4801233",n:"Química",ht:2,hp:0,hl:3,uc:3,a:"bas",p:[]},
+  {c:"4802233",n:"Física I",ht:2,hp:0,hl:3,uc:3,a:"bas",p:["4801141"]}
+ ],
+ [
+  {c:"4801354",n:"Diseño industrial IV",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801353"]},
+  {c:"4801324",n:"Técnicas de presentación",ht:1,hp:2,hl:0,uc:2,a:"graf",p:["4801333"]},
+  {c:"4802224",n:"Informática",ht:1,hp:2,hl:0,uc:2,a:"graf",p:["4801242"]},
+  {c:"4801344",n:"Matemáticas IV",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4801243"]},
+  {c:"4802324",n:"Física II",ht:2,hp:0,hl:3,uc:2,a:"bas",p:["4802233"]},
+  {c:"4801224",n:"Mecánica aplicada",ht:1,hp:2,hl:0,uc:2,a:"tec",p:["4802233"]},
+  {c:"4801244",n:"Materiales y procesos",ht:3,hp:3,hl:0,uc:4,a:"tec",p:["4801233"]}
+ ],
+ [
+  {c:"4801355",n:"Diseño industrial V",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801354"]},
+  {c:"4801325",n:"Historia del diseño y las artes aplicadas I",ht:0,hp:2,hl:0,uc:2,a:"dis",p:["4801352"]},
+  {c:"4801335",n:"Taller de modelos II",ht:2,hp:2,hl:0,uc:3,a:"graf",p:["4802333"]},
+  {c:"4802335",n:"Ergonomía",ht:1,hp:4,hl:0,uc:3,a:"tec",p:["4801352"]},
+  {c:"4803335",n:"Mecanismos",ht:2,hp:2,hl:0,uc:3,a:"tec",p:["4801224"]},
+  {c:"4801225",n:"Psicología industrial",ht:2,hp:0,hl:0,uc:2,a:"ges",p:["4802121"]},
+  {c:"4801125",n:"Electiva I",ht:2,hp:0,hl:0,uc:2,a:"ele",p:[],px:"82 UC"}
+ ],
+ [
+  {c:"4801356",n:"Diseño industrial VI",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801355"]},
+  {c:"4802326",n:"Historia del diseño y las artes plásticas II",ht:0,hp:2,hl:0,uc:2,a:"dis",p:["4801325"]},
+  {c:"4801336",n:"Resistencia de materiales",ht:2,hp:2,hl:0,uc:3,a:"tec",p:["4801244","4801224"]},
+  {c:"4801326",n:"Estadística",ht:2,hp:1,hl:0,uc:2,a:"bas",p:["4801242"]},
+  {c:"4804326",n:"Publicidad y mercadeo",ht:1,hp:3,hl:0,uc:2,a:"ges",p:["4801324"]},
+  {c:"4801226",n:"Organización y administración de empresas",ht:2,hp:0,hl:0,uc:2,a:"ges",p:["4801225"]},
+  {c:"4801236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:[],px:"102 UC"},
+  {c:"4803326",n:"Electiva II",ht:2,hp:0,hl:0,uc:2,a:"ele",p:[],px:"102 UC"},
+  {c:"4800006",n:"Taller de inducción al servicio comunitario",ht:0,hp:0,hl:0,uc:0,a:"soc",p:[],px:"Hasta 5.º sem. aprob. / 102 UC"}
+ ],
+ [
+  {c:"4801357",n:"Diseño industrial VII",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801356"]},
+  {c:"4801237",n:"Creatividad",ht:2,hp:2,hl:0,uc:3,a:"dis",p:["4802336"]},
+  {c:"4801327",n:"Control de calidad",ht:1,hp:2,hl:0,uc:2,a:"tec",p:["4801336"]},
+  {c:"4801337",n:"Ingeniería del trabajo",ht:2,hp:2,hl:0,uc:3,a:"ges",p:["4802335"]},
+  {c:"4802327",n:"Electiva III",ht:3,hp:0,hl:0,uc:2,a:"ele",p:["4803326"]},
+  {c:"4800007",n:"Proyecto de servicio comunitario",ht:0,hp:0,hl:0,uc:0,a:"soc",p:["4800006"],px:"123 UC"}
+ ],
+ [
+  {c:"4801358",n:"Diseño industrial VIII",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801357"]},
+  {c:"4801338",n:"Planificación y control de la producción",ht:2,hp:2,hl:0,uc:3,a:"ges",p:["4801327"]},
+  {c:"4801328",n:"Derecho laboral",ht:2,hp:0,hl:0,uc:2,a:"ges",p:["4801337"]},
+  {c:"4802328",n:"Higiene y seguridad industrial",ht:2,hp:0,hl:0,uc:2,a:"ges",p:["4801327"]},
+  {c:"4803328",n:"Electiva IV",ht:2,hp:0,hl:0,uc:2,a:"ele",p:[],px:"138 UC"},
+  {c:"4800008",n:"Proyecto de servicio comunitario (cont.)",ht:0,hp:0,hl:0,uc:0,a:"soc",p:["4800007"]}
+ ],
+ [
+  {c:"4801359",n:"Diseño industrial IX",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801358"],px:"152 UC"},
+  {c:"4801239",n:"Comportamiento del consumidor",ht:3,hp:0,hl:0,uc:3,a:"ges",p:["4802326"]},
+  {c:"4802329",n:"Toma de decisiones",ht:2,hp:0,hl:0,uc:2,a:"ges",p:["4801338"]},
+  {c:"4801329",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"152 UC"},
+  {c:"4803329",n:"Electiva V",ht:2,hp:0,hl:0,uc:2,a:"ele",p:[],px:"152 UC"}
+ ],
+ [
+  {c:"4814610",n:"Trabajo de grado",ht:2,hp:14,hl:0,uc:6,a:"prac",p:[],px:"166 UC"},
+  {c:"4814810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"166 UC"}
+ ]]
+}
+};
+
+const $ = id => document.getElementById(id);
+let current = null, byCode = {}, dependents = {}, paths = [], pinned = null, passed = new Set(), semCols = [];
+
+function storageKey(k){ return "iupsm-passed-" + k; }
+function loadPassed(k){
+  try { return new Set(JSON.parse(localStorage.getItem(storageKey(k)) || "[]")); } catch(e){ return new Set(); }
+}
+function savePassed(){
+  try { localStorage.setItem(storageKey(current), JSON.stringify([...passed])); } catch(e) {}
+}
+function careerStats(k){
+  const C = CAREERS[k];
+  const saved = loadPassed(k);
+  let uc = 0, n = 0, total = 0, mat = 0;
+  C.sem.forEach(s => s.forEach(cu => { total += cu.uc; mat++; if (saved.has(cu.c)){ uc += cu.uc; n++; } }));
+  return {uc, n, mat, totalUC: C.total};
+}
+
+// ---------- Menu ----------
+const ICONS = {
+  sis:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M10 8V5M14 8V5M10 19v-3M14 19v-3M8 10H5M8 14H5M19 10h-3M19 14h-3"/></svg>',
+  arq:'<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8.5L12 3l7 5.5V21M9.5 21v-5.5h5V21M9.5 9.5h.01M14.5 9.5h.01M9.5 12.5h.01M14.5 12.5h.01"/></svg>',
+  civ:'<svg viewBox="0 0 24 24"><path d="M2 17h20M4.5 17v-6.5M19.5 17v-6.5M4.5 10.5C8.5 14.5 15.5 14.5 19.5 10.5M8 13.6V17M12 14.4V17M16 13.6V17"/></svg>',
+  ele:'<svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 18 10.5h-6.5L13 2z"/></svg>',
+  eln:'<svg viewBox="0 0 24 24"><path d="M2 12h4l2.5-7 4 14 2.5-7h7"/><circle cx="12" cy="12" r="1"/></svg>',
+  ind:'<svg viewBox="0 0 24 24"><path d="M3 21h18M4 21v-8.5l5 3.2v-3.2l5 3.2v-3.2l6 3.8V21M7.5 21v-3h3.5v3M17 8V4h3v6"/></svg>',
+  mnt:'<svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+  dsi:'<svg viewBox="0 0 24 24"><path d="M12 2l8 4.5v9L12 22l-8-4.5v-9L12 2z"/><path d="M12 22V11.5M4 6.5l8 5 8-5"/></svg>'
+};
+const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function showMenu(){
+  clearFocus(); pinned = null;
+  $("app").style.display = "none";
+  $("menu").style.display = "block";
+  $("hTitle").textContent = "Mallas curriculares";
+  $("hSub").style.display = "block";
+  let mats = 0, ucs = 0;
+  for (const k in CAREERS){ const st = careerStats(k); mats += st.mat; ucs += CAREERS[k].total; }
+  $("hChips").innerHTML = `<span>${Object.keys(CAREERS).length} carreras</span><span>${mats} materias</span><span>${ucs} UC en total</span>`;
+  const grid = $("menuGrid");
+  grid.innerHTML = "";
+  const CIRC = 2 * Math.PI * 23;
+  let i = 0;
+  for (const k in CAREERS){
+    const C = CAREERS[k], col = PAL[C.color], st = careerStats(k);
+    const pct = Math.round(st.uc / st.totalUC * 100);
+    const div = document.createElement("div");
+    div.className = "career";
+    div.style.setProperty("--ac", col.m);
+    div.style.setProperty("--gl", col.m + "55");
+    div.style.setProperty("--tint", col.t);
+    div.style.animationDelay = (0.05 + i * 0.09) + "s";
+    div.innerHTML =
+      `<div class="icon">${ICONS[k]}</div>` +
+      `<h3>${C.title}</h3><div class="cod">${C.plan}</div>` +
+      `<div class="meta"><span>${C.sem.length} semestres</span><span>${st.mat} materias</span><span>${C.total} UC</span></div>` +
+      `<div class="foot">
+         <div class="ring">
+           <svg width="54" height="54" viewBox="0 0 54 54">
+             <circle cx="27" cy="27" r="23" stroke="#e8ebf1" stroke-width="5" fill="none"/>
+             <circle class="arc" cx="27" cy="27" r="23" stroke="${col.m}" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/>
+           </svg>
+           <div class="pcttxt">${pct}%</div>
+         </div>
+         <div class="ftxt">Tu avance<br><b>${st.uc} / ${st.totalUC} UC</b><br>${st.n} materias aprobadas</div>
+       </div>` +
+      `<div class="go">Ver malla <span>→</span></div>`;
+    div.addEventListener("click", () => openCareer(k));
+    grid.appendChild(div);
+    const arc = div.querySelector(".arc");
+    const off = CIRC * (1 - Math.min(100, pct) / 100);
+    if (REDUCED){ arc.style.strokeDashoffset = off; }
+    else {
+      setTimeout(() => {
+        arc.style.transition = "stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1)";
+        arc.style.strokeDashoffset = off;
+      }, 250 + i * 110);
+    }
+    i++;
+  }
+}
+
+// ---------- Career view ----------
+function openCareer(k){
+  current = k;
+  const C = CAREERS[k];
+  passed = loadPassed(k);
+  $("menu").style.display = "none";
+  $("app").style.display = "block";
+  $("hTitle").textContent = "Malla curricular · " + C.title;
+  $("hSub").style.display = "none";
+  $("hChips").innerHTML = `<span>${C.plan}</span><span>${C.sem.length} semestres</span><span>${C.total} unidades de crédito</span>`;
+  // Legend
+  const legend = $("legend");
+  legend.innerHTML = "";
+  for (const a in C.areas){
+    const col = PAL[C.areas[a][1]];
+    legend.insertAdjacentHTML("beforeend",
+      `<div class="chip"><span class="sw" style="background:${col.t};border-color:${col.m}"></span>${C.areas[a][0]}</div>`);
+  }
+  // Board
+  const board = $("board");
+  board.innerHTML = '<svg id="wires"></svg>';
+  byCode = {}; dependents = {}; paths = []; pinned = null; semCols = [];
+  const accent = PAL[C.color].m;
+  $("appAccent").style.background = `linear-gradient(90deg, ${accent}, ${accent}22)`;
+  C.sem.forEach((courses, i) => {
+    const col = document.createElement("div");
+    col.className = "col";
+    col.style.animationDelay = (i * 0.05) + "s";
+    const ucTotal = courses.reduce((s,c)=>s+c.uc,0);
+    col.innerHTML =
+      `<div class="colhead"><span class="t">Semestre ${ROMAN[i]}</span><span class="uc">${ucTotal}</span></div>` +
+      `<div class="semprog"><div></div></div>` +
+      `<button class="sembtn" data-sem="${i}">✓ Aprobar semestre completo</button>`;
+    semCols.push({codes: courses.map(c=>c.c), ucTotal,
+                  bar: col.querySelector(".semprog div"),
+                  btn: col.querySelector(".sembtn")});
+    courses.forEach(cu => {
+      const A = PAL[C.areas[cu.a][1]];
+      const th = cu.ht + cu.hp + cu.hl;
+      let pre;
+      if (cu.p.length) {
+        pre = "<b>P:</b> " + cu.p.map(x=>`<span class="pill">${x}</span>`).join("") + (cu.px?` <b>+</b> ${cu.px}`:"");
+      } else {
+        pre = cu.px ? `<b>P:</b> ${cu.px}` : "<b>P:</b> S/P";
+      }
+      const el = document.createElement("div");
+      el.className = "card";
+      el.dataset.code = cu.c;
+      el.style.borderColor = A.m;
+      el.style.background = A.t;
+      el.innerHTML =
+        `<button class="passbtn" title="Marcar como aprobada" aria-label="Marcar ${cu.n} como aprobada">✓</button>` +
+        `<div class="name">${cu.n}</div>` +
+        `<div class="code">${cu.c}</div>` +
+        `<div class="row">
+           <span class="cell"><b>${cu.ht}</b><i>HT</i></span>
+           <span class="cell"><b>${cu.hp}</b><i>HP</i></span>
+           <span class="cell"><b>${cu.hl}</b><i>HL</i></span>
+           <span class="cell"><b>${th}</b><i>TH</i></span>
+           <span class="ucball" style="background:${A.m}">${cu.uc}</span>
+         </div>` +
+        `<div class="pre">${pre}</div>`;
+      col.appendChild(el);
+      byCode[cu.c] = {data:cu, el, main:A.m};
+      cu.p.forEach(pc => { (dependents[pc] = dependents[pc] || []).push(cu.c); });
+    });
+    board.appendChild(col);
+  });
+  // Events
+  for (const c in byCode){
+    const el = byCode[c].el;
+    el.addEventListener("mouseenter", () => { if (!pinned) setFocus(c); });
+    el.addEventListener("mouseleave", () => { if (!pinned) clearFocus(); });
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (pinned === c){ pinned = null; clearFocus(); }
+      else { pinned = c; setFocus(c); }
+    });
+    el.querySelector(".passbtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const cu = byCode[c].data;
+      if (passed.has(c)){
+        const removed = unpassCascade(c);
+        const extra = removed.filter(r => r !== c);
+        if (extra.length){
+          toast("Se desmarcaron " + extra.length + " materia(s) dependiente(s)",
+            "Al quitar <b>" + cu.n + "</b> dejaron de cumplirse las prelaciones de:",
+            "warn", extra.map(r => byCode[r].data.n));
+        }
+      } else {
+        const chk = canPass(c);
+        if (!chk.ok){
+          el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+          let body = "Para cursar <b>" + cu.n + "</b> primero debes aprobar:";
+          const lista = chk.faltan.slice();
+          if (chk.uc){
+            body = chk.faltan.length
+              ? body
+              : "<b>" + cu.n + "</b> exige " + chk.uc.req + " UC aprobadas y llevas " + chk.uc.actual + " UC.";
+            if (chk.faltan.length) lista.push(chk.uc.req + " UC aprobadas (llevas " + chk.uc.actual + ")");
+          }
+          toast("No puedes marcar esta materia todavía", body, "err", lista);
+          return;
+        }
+        passed.add(c);
+      }
+      applyPassedStyles(); updateTracker(); savePassed();
+    });
+  }
+  semCols.forEach(sc => {
+    sc.btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const allDone = sc.codes.every(c => passed.has(c));
+      if (allDone){
+        const removed = new Set();
+        sc.codes.forEach(c => unpassCascade(c).forEach(r => removed.add(r)));
+        const extra = [...removed].filter(r => !sc.codes.includes(r));
+        if (extra.length){
+          toast("Se desmarcaron " + extra.length + " materia(s) de semestres posteriores",
+            "Dependían de las materias que acabas de quitar:", "warn",
+            extra.map(r => byCode[r].data.n));
+        }
+      } else {
+        let added = 0, progress = true;
+        while (progress){
+          progress = false;
+          sc.codes.forEach(c => {
+            if (passed.has(c)) return;
+            if (canPass(c).ok){ passed.add(c); added++; progress = true; }
+          });
+        }
+        const blocked = sc.codes.filter(c => !passed.has(c));
+        if (blocked.length){
+          toast(added ? "Se aprobaron " + added + " de " + sc.codes.length + " materias"
+                      : "No se pudo aprobar el semestre",
+            "Estas materias siguen bloqueadas porque les faltan prelaciones o unidades de crédito:",
+            added ? "warn" : "err", blocked.map(b => byCode[b].data.n));
+        }
+      }
+      applyPassedStyles(); updateTracker(); savePassed();
+    });
+  });
+  // Notes + totals
+  $("totalLine").textContent = `Total de unidades de crédito de la carrera: ${C.total}`;
+  $("notes").innerHTML = COMMON_NOTES.concat(C.notes).map(n=>`<li>${n}</li>`).join("");
+  $("tUCTotal").textContent = C.total;
+  $("tMatTotal").textContent = Object.keys(byCode).length;
+  // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores)
+  let clean = false;
+  while (!clean){
+    clean = true;
+    [...passed].forEach(c => {
+      if (!byCode[c]){ passed.delete(c); clean = false; return; }
+      const cu = byCode[c].data;
+      const faltan = (cu.p || []).some(pc => byCode[pc] && !passed.has(pc));
+      if (faltan){ passed.delete(c); clean = false; }
+    });
+  }
+  applyPassedStyles();
+  updateTracker();
+  requestAnimationFrame(drawWires);
+  window.scrollTo(0,0);
+}
+
+// ---------- Wires ----------
+function drawWires(){
+  const board = $("board"), svg = $("wires");
+  if (!board || $("app").style.display === "none") return;
+  const NS = "http://www.w3.org/2000/svg";
+  svg.innerHTML = ""; paths = [];
+  const bb = board.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${board.scrollWidth} ${board.scrollHeight}`);
+  svg.setAttribute("width", board.scrollWidth);
+  svg.setAttribute("height", board.scrollHeight);
+  for (const code in byCode){
+    const {data, el, main} = byCode[code];
+    data.p.forEach(pc => {
+      const src = byCode[pc]; if (!src) return;
+      const r1 = src.el.getBoundingClientRect(), r2 = el.getBoundingClientRect();
+      const x1 = r1.right - bb.left, y1 = r1.top - bb.top + r1.height/2;
+      const x2 = r2.left - bb.left,  y2 = r2.top - bb.top + r2.height/2;
+      if (x2 - x1 < 20) return;
+      const dx = Math.max(24, Math.min(60, (x2-x1)/2));
+      const p = document.createElementNS(NS,"path");
+      p.setAttribute("d", `M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2-4} ${y2}`);
+      p.setAttribute("stroke", main);
+      p.dataset.from = pc; p.dataset.to = code;
+      svg.appendChild(p);
+      const tip = document.createElementNS(NS,"path");
+      tip.setAttribute("d", `M ${x2-4} ${y2} l -7 -4 l 0 8 z`);
+      tip.setAttribute("fill", main);
+      tip.setAttribute("stroke","none");
+      tip.dataset.from = pc; tip.dataset.to = code;
+      svg.appendChild(tip);
+      paths.push(p, tip);
+    });
+  }
+}
+window.addEventListener("resize", drawWires);
+
+// ---------- Highlight ----------
+function setFocus(code){
+  document.body.classList.add("focus");
+  const rel = new Set([code]);
+  (byCode[code].data.p || []).forEach(p => byCode[p] && rel.add(p));
+  (dependents[code] || []).forEach(d => rel.add(d));
+  for (const c in byCode){
+    byCode[c].el.classList.toggle("hi", rel.has(c));
+    byCode[c].el.classList.toggle("origin", c === code);
+  }
+  paths.forEach(p => p.classList.toggle("hi", p.dataset.from === code || p.dataset.to === code));
+}
+function clearFocus(){
+  document.body.classList.remove("focus");
+  for (const c in byCode){ byCode[c].el.classList.remove("hi","origin"); }
+  paths.forEach(p => p.classList.remove("hi"));
+}
+document.body.addEventListener("click", () => { if (pinned){ pinned = null; clearFocus(); } });
+
+// ---------- Tracker ----------
+// ---------- Validación de prelaciones ----------
+let toastTimer = null;
+function toast(title, body, kind, list){
+  const t = $("toast");
+  t.className = "";
+  if (kind) t.classList.add(kind);
+  t.innerHTML = `<span class="t">${title}</span>${body || ""}` +
+    (list && list.length ? `<div class="list">${list.map(x=>`<span>${x}</span>`).join("")}</div>` : "");
+  void t.offsetWidth;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), list && list.length > 3 ? 7000 : 5200);
+}
+function ucApproved(){
+  let uc = 0;
+  passed.forEach(c => { if (byCode[c]) uc += byCode[c].data.uc; });
+  return uc;
+}
+function reqUC(cu){
+  const m = (cu.px || "").match(/(\d+)\s*UC/i);
+  return m ? parseInt(m[1], 10) : 0;
+}
+// Devuelve {ok, faltan:[nombres], uc:{req,actual}}
+function canPass(code){
+  const cu = byCode[code].data;
+  const faltan = (cu.p || []).filter(pc => byCode[pc] && !passed.has(pc))
+                             .map(pc => byCode[pc].data.n);
+  const req = reqUC(cu);
+  const actual = ucApproved();
+  const ucFalta = req && actual < req ? {req, actual} : null;
+  return {ok: faltan.length === 0 && !ucFalta, faltan, uc: ucFalta};
+}
+// Desmarca una materia y, en cascada, las que dependían de ella
+function unpassCascade(code){
+  const removed = [], stack = [code];
+  while (stack.length){
+    const c = stack.pop();
+    if (!passed.has(c)) continue;
+    passed.delete(c);
+    removed.push(c);
+    (dependents[c] || []).forEach(d => { if (passed.has(d)) stack.push(d); });
+  }
+  return removed;
+}
+
+function applyPassedStyles(){
+  for (const c in byCode){
+    const el = byCode[c].el;
+    const isPassed = passed.has(c);
+    el.classList.toggle("passed", isPassed);
+    const btn = el.querySelector(".passbtn");
+    if (isPassed){
+      el.classList.remove("locked");
+      btn.title = "Desmarcar esta materia";
+    } else {
+      const chk = canPass(c);
+      el.classList.toggle("locked", !chk.ok);
+      btn.title = chk.ok ? "Marcar como aprobada"
+        : "Bloqueada: " + (chk.faltan.length ? "faltan prelaciones (" + chk.faltan.join(", ") + ")" : "")
+          + (chk.uc ? (chk.faltan.length ? " y " : "") + "requiere " + chk.uc.req + " UC aprobadas" : "");
+    }
+  }
+  semCols.forEach(sc => {
+    const ucDone = sc.codes.reduce((s,c) => s + (passed.has(c) ? byCode[c].data.uc : 0), 0);
+    const allDone = sc.codes.every(c => passed.has(c));
+    sc.bar.style.width = (sc.ucTotal ? Math.round(ucDone / sc.ucTotal * 100) : (allDone ? 100 : 0)) + "%";
+    sc.btn.classList.toggle("done", allDone);
+    sc.btn.textContent = allDone ? "✕ Desmarcar semestre" : "✓ Aprobar semestre completo";
+  });
+}
+function updateTracker(){
+  const C = CAREERS[current];
+  let uc = 0, n = 0;
+  passed.forEach(c => { if (byCode[c]) { uc += byCode[c].data.uc; n++; } });
+  const pct = Math.round(uc / C.total * 100);
+  $("tUC").textContent = uc;
+  $("tMat").textContent = n;
+  $("tPct").textContent = pct + "%";
+  $("tBar").style.width = Math.min(100, pct) + "%";
+}
+// Confirmación propia (confirm() del navegador queda bloqueado dentro de iframes/vistas previas)
+let onConfirm = null;
+function askConfirm(title, body, okLabel, cb){
+  $("mTitle").textContent = title;
+  $("mBody").textContent = body;
+  $("mOk").textContent = okLabel;
+  onConfirm = cb;
+  $("modal").classList.add("show");
+}
+function closeModal(){ $("modal").classList.remove("show"); onConfirm = null; }
+$("mCancel").addEventListener("click", (e) => { e.stopPropagation(); closeModal(); });
+$("mOk").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const cb = onConfirm;
+  closeModal();
+  if (cb) cb();
+});
+$("modal").addEventListener("click", (e) => { e.stopPropagation(); if (e.target === $("modal")) closeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("modal").classList.contains("show")) closeModal(); });
+
+function doReset(){
+  passed.clear();
+  applyPassedStyles(); updateTracker(); savePassed();
+  toast("Progreso reiniciado", "Se desmarcaron todas las materias de esta carrera.");
+}
+$("tReset").addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (!passed.size){
+    toast("No hay nada que reiniciar", "Todavía no has marcado materias en esta carrera.");
+    return;
+  }
+  askConfirm("¿Reiniciar tu progreso?",
+    "Se desmarcarán las " + passed.size + " materias aprobadas de " + CAREERS[current].title + ". Esta acción no afecta a las demás carreras.",
+    "Sí, reiniciar", doReset);
+});
+$("backBtn").addEventListener("click", showMenu);
+
+showMenu();
+</script>
+</body>
+</html>
