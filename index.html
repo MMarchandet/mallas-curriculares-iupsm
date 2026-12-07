@@ -47,6 +47,18 @@
     <div class="pct" id="tPct">0%</div>
     <button id="tReset" title="Desmarcar todas las materias">Reiniciar</button>
   </div>
+  <section id="plan">
+    <div class="planrow">
+      <span id="critTxt"></span>
+      <button id="critBtn" aria-pressed="false">Resaltar ruta crítica</button>
+    </div>
+    <details id="sim">
+      <summary>Simular un semestre</summary>
+      <p class="simhint">Elige materias disponibles para ver sus UC y horas. No modifica tus materias aprobadas.</p>
+      <div id="simList"></div>
+      <div id="simTot" aria-live="polite"></div>
+    </details>
+  </section>
   <div class="scroller"><div id="board"><svg id="wires"></svg></div></div>
   <div class="total" id="totalLine"></div>
   <footer><ul id="notes"></ul></footer>
@@ -69,6 +81,7 @@
 <script src="js/io.js" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="js/search.js" defer></script>
+<script src="js/plan.js" defer></script>
 <script src="js/ui.js" defer></script>
 <script src="js/io-ui.js" defer></script>
 </body>
