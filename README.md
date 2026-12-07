@@ -8,6 +8,8 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - Prelaciones conectadas con flechas y resaltado al seleccionar una materia. Los correquisitos (campo `co` en `js/data.js`: se aprueban antes o junto con la materia) se dibujan con líneas punteadas y no arrastran al desmarcar; el campo opcional `nt` muestra una nota en la tarjeta.
 - Marcado de materias aprobadas (una a una o por semestre) con contador de unidades de crédito.
 - Validación de prelaciones y de UC acumuladas: no permite aprobar una materia sin cumplir sus requisitos, e indica qué falta.
+- Ruta crítica: calcula la cadena más larga de prelaciones pendientes y muestra el mínimo de semestres para terminar; el botón "Resaltar ruta crítica" marca esas materias en la malla. Un correquisito permite cursar ambas materias en el mismo semestre. No considera las prelaciones por UC acumuladas.
+- Simulador de semestre: permite elegir materias disponibles y muestra el total de UC y horas. Avisa si una elegida no cumple prelaciones (deben estar aprobadas) o correquisitos (aprobados o elegidos juntos). Es un estado aparte: no modifica lo aprobado ni se guarda.
 - Diseño adaptable a computador, tablet y teléfono. El progreso se guarda en el navegador de cada usuario.
 
 ## Uso
@@ -26,11 +28,12 @@ css/styles.css    Estilos
 js/data.js        Datos: paleta, notas comunes y CAREERS (carreras, semestres, materias, prelaciones)
 js/storage.js     Persistencia del progreso en localStorage (Progreso)
 js/rules.js       Lógica pura sin DOM: prelaciones, UC acumuladas, cascada de desmarcado (Rules)
+js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (Plan)
 js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos y accesibilidad
 test/             Pruebas con el runner integrado de Node
 ```
 
-El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js` y al final `ui.js`.
+El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `plan.js` y al final `ui.js`.
 
 ## Tests
 
@@ -42,6 +45,7 @@ node --test
 
 - `test/data.test.js` valida los datos: códigos únicos por carrera, prelaciones existentes y a un semestre anterior (salvo materias con nota `nt`), correquisitos existentes y del mismo semestre o anterior, sin ciclos de prelación, suma de UC igual al total y áreas válidas.
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
+- `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
 
 ## Autor
 
