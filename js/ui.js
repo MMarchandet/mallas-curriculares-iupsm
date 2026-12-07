@@ -1,24 +1,16 @@
 const $ = id => document.getElementById(id);
 let current = null, byCode = {}, dependents = {}, paths = [], pinned = null, passed = new Set(), semCols = [];
 
-function storageKey(k){ return "iupsm-passed-" + k; }
-function loadPassed(k){
-  try {
-    const v = JSON.parse(localStorage.getItem(storageKey(k)) || "[]");
-    return new Set(Array.isArray(v) ? v : []);
-  } catch(e){ return new Set(); }
-}
 let saveWarned = false;
 function savePassed(){
-  try { localStorage.setItem(storageKey(current), JSON.stringify([...passed])); }
-  catch(e) {
-    // Aviso discreto, una sola vez por sesión, para no molestar en cada clic
-    if (!saveWarned){
-      saveWarned = true;
-      toast("No se pudo guardar tu progreso", "El navegador bloqueó el almacenamiento local (¿modo privado o sin espacio?). Tu avance seguirá visible hasta que cierres la página.", "warn");
-    }
+  if (Progreso.save(current, passed)) return;
+  // Aviso discreto, una sola vez por sesión, para no molestar en cada clic
+  if (!saveWarned){
+    saveWarned = true;
+    toast("No se pudo guardar tu progreso", "El navegador bloqueó el almacenamiento local (¿modo privado o sin espacio?). Tu avance seguirá visible hasta que cierres la página.", "warn");
   }
 }
+function loadPassed(k){ return Progreso.load(k); }
 function careerStats(k){
   const C = CAREERS[k];
   const saved = loadPassed(k);
