@@ -107,6 +107,7 @@ function openCareer(k){
   const board = $("board");
   board.innerHTML = '<svg id="wires"></svg>';
   byCode = {}; idx = Rules.buildIndex(C); paths = []; pinned = null; semCols = [];
+  critOn = false; simSel = new Set(); $("sim").open = false;
   const accent = PAL[C.color].m;
   $("appAccent").style.background = `linear-gradient(90deg, ${accent}, ${accent}22)`;
   C.sem.forEach((courses, i) => {
@@ -389,7 +390,53 @@ function updateTracker(){
   $("tMat").textContent = n;
   $("tPct").textContent = pct + "%";
   $("tBar").style.width = Math.min(100, pct) + "%";
+  renderPlan();
 }
+
+// ---------- Planificación (ruta crítica y simulador; estado propio, no se guarda) ----------
+let critOn = false, simSel = new Set();
+function renderPlan(){
+  const cp = Plan.criticalPath(idx, passed);
+  const chain = new Set(cp.cadena);
+  for (const c in byCode) byCode[c].el.classList.toggle("crit", critOn && chain.has(c));
+  $("critBtn").setAttribute("aria-pressed", String(critOn));
+  $("critBtn").hidden = !cp.cadena.length;
+  $("critTxt").textContent = cp.semestres
+    ? "Ruta crítica: mínimo " + cp.semestres + (cp.semestres === 1 ? " semestre" : " semestres") +
+      " para terminar (" + cp.cadena.map(c => byCode[c].data.n).join(" → ") + ")."
+    : "Ya aprobaste todas las materias de la carrera.";
+  // El simulador solo ofrece materias disponibles y descarta elecciones que ya no lo estén
+  const avail = Plan.available(idx, passed);
+  simSel.forEach(c => { if (!avail.includes(c)) simSel.delete(c); });
+  const sim = Plan.simulate(idx, passed, simSel);
+  const bad = new Set(sim.problemas.map(p => p.code));
+  const list = $("simList");
+  list.innerHTML = "";
+  avail.forEach(c => {
+    const cu = byCode[c].data;
+    const lab = document.createElement("label");
+    lab.className = bad.has(c) ? "bad" : "";
+    lab.innerHTML = `<input type="checkbox"${simSel.has(c) ? " checked" : ""}> <span>${esc(cu.n)} · ${esc(cu.uc)} UC</span>`;
+    lab.querySelector("input").addEventListener("change", e => {
+      if (e.target.checked) simSel.add(c); else simSel.delete(c);
+      renderPlan();
+      const again = [...$("simList").querySelectorAll("input")][avail.indexOf(c)];
+      if (again) again.focus();
+    });
+    list.appendChild(lab);
+  });
+  const tot = $("simTot");
+  tot.textContent = avail.length
+    ? "Semestre simulado: " + sim.n + " materia(s) · " + sim.uc + " UC · " + sim.th + " horas (HT " + sim.ht + ", HP " + sim.hp + ", HL " + sim.hl + ")"
+    : "No hay materias disponibles para simular.";
+  sim.problemas.forEach(p => {
+    const w = document.createElement("span");
+    w.className = "warn";
+    w.textContent = byCode[p.code].data.n + ": falta " + p.faltan.join(", ");
+    tot.appendChild(w);
+  });
+}
+$("critBtn").addEventListener("click", e => { e.stopPropagation(); critOn = !critOn; renderPlan(); });
 // Confirmación propia (confirm() del navegador queda bloqueado dentro de iframes/vistas previas)
 let onConfirm = null;
 function askConfirm(title, body, okLabel, cb){
