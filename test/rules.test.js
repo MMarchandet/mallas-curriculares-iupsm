@@ -215,3 +215,30 @@ test('cleanPassed no depura por correquisitos pendientes', () => {
   Rules.cleanPassed(idx, passed);
   assert.deepEqual([...passed].sort(), ['A', 'X2']);
 });
+
+test('availableNow: sin aprobadas solo están disponibles las materias sin requisitos', () => {
+  const { idx, passed } = nuevo();
+  // E exige 5 UC, así que no está disponible
+  assert.deepEqual(Rules.availableNow(carrera, idx, passed), ['A', 'D']);
+});
+
+test('availableNow: excluye aprobadas y suma las que se habilitan', () => {
+  const { idx, passed } = nuevo();
+  passed.add('A');
+  assert.deepEqual(Rules.availableNow(carrera, idx, passed), ['D', 'B']);
+  passed.add('D');
+  // con 4 UC aún no alcanza para E (5 UC); F ya cumple A y D
+  assert.deepEqual(Rules.availableNow(carrera, idx, passed), ['B', 'F']);
+  passed.add('B');
+  assert.deepEqual(Rules.availableNow(carrera, idx, passed), ['F', 'C', 'E']);
+});
+
+test('availableNow: un correquisito aprobable no bloquea a su pareja', () => {
+  const { idx, passed } = nuevoCo();
+  // Sin A, X1 y X2 quedan bloqueados (X2 exige A y es correquisito de X1)
+  assert.ok(!Rules.availableNow(conCarrera, idx, passed).includes('X1'));
+  passed.add('A');
+  const disp = Rules.availableNow(conCarrera, idx, passed);
+  assert.ok(disp.includes('X1') && disp.includes('X2'));
+  assert.ok(!disp.includes('A'));
+});
