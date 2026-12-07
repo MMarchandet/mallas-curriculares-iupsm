@@ -110,4 +110,14 @@ for (const [k, C] of Object.entries(CAREERS)) {
     mapa.forEach((_, c) => visitar(c));
     assert.deepEqual(ciclos, []);
   });
+
+  test(`[${k}] los correquisitos (co) existen y están en el mismo semestre o uno anterior`, () => {
+    const problemas = [];
+    mapa.forEach(({ cu, i }) => (cu.co || []).forEach(c => {
+      const t = mapa.get(c);
+      if (!t) problemas.push(`${cu.c} (${cu.n}) -> co ${c} inexistente`);
+      else if (t.i > i) problemas.push(`${cu.c} (s${i + 1}) -> co ${c} (s${t.i + 1}) es de un semestre posterior`);
+    }));
+    assert.deepEqual(problemas, []);
+  });
 }

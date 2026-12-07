@@ -2,14 +2,16 @@
 // Lógica pura, sin DOM ni almacenamiento: recibe los datos y el Set de materias aprobadas.
 // Funciona como script clásico en el navegador (global Rules) y con require() en Node.
 const Rules = (() => {
-  // Índice de una carrera: byCode (código -> materia) y dependents (código -> materias que lo exigen).
+  // Índice de una carrera: byCode (código -> materia), dependents (código -> materias que lo
+  // exigen como prelación) y coDependents (código -> materias que lo tienen como correquisito).
   function buildIndex(career){
-    const byCode = {}, dependents = {};
+    const byCode = {}, dependents = {}, coDependents = {};
     career.sem.forEach(courses => courses.forEach(cu => {
       byCode[cu.c] = cu;
       (cu.p || []).forEach(pc => { (dependents[pc] = dependents[pc] || []).push(cu.c); });
+      (cu.co || []).forEach(cc => { (coDependents[cc] = coDependents[cc] || []).push(cu.c); });
     }));
-    return {byCode, dependents};
+    return {byCode, dependents, coDependents};
   }
 
   // UC exigidas por el texto de prelación extra (p. ej. "138 UC"); 0 si no hay.
@@ -24,18 +26,27 @@ const Rules = (() => {
     return uc;
   }
 
-  // Devuelve {ok, faltan:[nombres de materias], uc:{req,actual}|null}
+  // Devuelve {ok, faltan:[nombres de materias], uc:{req,actual}|null}.
+  // Un correquisito (`co`) no bloquea si está aprobado o si podría aprobarse junto con la materia,
+  // es decir, si sus propias prelaciones ya están aprobadas; si no, se informa en `faltan`.
   function canPass(idx, passed, code){
     const cu = idx.byCode[code];
     const faltan = (cu.p || []).filter(pc => idx.byCode[pc] && !passed.has(pc))
                                .map(pc => idx.byCode[pc].n);
+    (cu.co || []).forEach(cc => {
+      const co = idx.byCode[cc];
+      if (!co || passed.has(cc)) return;
+      const bloquea = (co.p || []).some(pc => idx.byCode[pc] && !passed.has(pc));
+      if (bloquea && !faltan.includes(co.n)) faltan.push(co.n);
+    });
     const req = reqUC(cu);
     const actual = ucApproved(idx, passed);
     const ucFalta = req && actual < req ? {req, actual} : null;
     return {ok: faltan.length === 0 && !ucFalta, faltan, uc: ucFalta};
   }
 
-  // Desmarca una materia y, en cascada, las aprobadas que dependían de ella.
+  // Desmarca una materia y, en cascada, las aprobadas que dependían de ella por prelación (`p`);
+  // los correquisitos (`co`) no arrastran.
   // Modifica `passed` y devuelve los códigos desmarcados.
   function unpassCascade(idx, passed, code){
     const removed = [], stack = [code];

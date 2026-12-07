@@ -134,3 +134,84 @@ test('con datos reales (Sistemas): aprobar semestre a semestre completa la carre
   const removed = Rules.unpassCascade(idx, passed, C.sem[0][0].c);
   assert.ok(removed.length > 1);
 });
+
+// Correquisitos: X1 y X2 son correquisitos entre sí (X2 además exige A); Y exige X1 por prelación
+// y tiene a Z como correquisito; Z exige W, que no está aprobada.
+const conCarrera = {
+  total: 13,
+  sem: [
+    [
+      { c: 'A', n: 'Materia A', uc: 2, p: [] },
+      { c: 'W', n: 'Materia W', uc: 2, p: [] },
+    ],
+    [
+      { c: 'X1', n: 'Materia X1', uc: 2, p: [], co: ['X2'] },
+      { c: 'X2', n: 'Materia X2', uc: 2, p: ['A'], co: ['X1'] },
+    ],
+    [
+      { c: 'Y', n: 'Materia Y', uc: 3, p: ['X1'], co: ['Z'] },
+      { c: 'Z', n: 'Materia Z', uc: 2, p: ['W'] },
+    ],
+  ],
+};
+const nuevoCo = () => ({ idx: Rules.buildIndex(conCarrera), passed: new Set() });
+
+test('buildIndex arma coDependents', () => {
+  const { idx } = nuevoCo();
+  assert.deepEqual(idx.coDependents.X2, ['X1']);
+  assert.deepEqual(idx.coDependents.Z, ['Y']);
+  assert.deepEqual(idx.dependents.X1, ['Y']);
+});
+
+test('canPass: el par de correquisitos se aprueba en cualquier orden', () => {
+  let { idx, passed } = nuevoCo();
+  passed.add('A');
+  // X1 primero, con su correquisito X2 todavía pendiente
+  assert.equal(Rules.canPass(idx, passed, 'X1').ok, true);
+  passed.add('X1');
+  assert.equal(Rules.canPass(idx, passed, 'X2').ok, true);
+  // X2 primero
+  ({ idx, passed } = nuevoCo());
+  passed.add('A');
+  assert.equal(Rules.canPass(idx, passed, 'X2').ok, true);
+  passed.add('X2');
+  assert.equal(Rules.canPass(idx, passed, 'X1').ok, true);
+});
+
+test('canPass: un correquisito cuyas prelaciones no se cumplen bloquea y se informa', () => {
+  const { idx, passed } = nuevoCo();
+  // Sin A, X2 no puede aprobarse junto con X1
+  const r = Rules.canPass(idx, passed, 'X1');
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.faltan, ['Materia X2']);
+});
+
+test('approveMany aprueba un semestre completo con correquisitos mutuos', () => {
+  const { idx, passed } = nuevoCo();
+  Rules.approveMany(idx, passed, ['A', 'W']);
+  const r = Rules.approveMany(idx, passed, ['X1', 'X2']);
+  assert.equal(r.added, 2);
+  assert.deepEqual(r.blocked, []);
+  const r2 = Rules.approveMany(idx, passed, ['Y', 'Z']);
+  assert.deepEqual(r2.blocked, []);
+});
+
+test('unpassCascade no arrastra por correquisito, solo por prelación', () => {
+  const { idx, passed } = nuevoCo();
+  ['A', 'W', 'X1', 'X2', 'Y', 'Z'].forEach(c => passed.add(c));
+  // Z es correquisito de Y: quitar Z no desmarca Y
+  assert.deepEqual(Rules.unpassCascade(idx, passed, 'Z'), ['Z']);
+  assert.ok(passed.has('Y'));
+  // X2 es correquisito de X1: quitarlo no desmarca X1
+  assert.deepEqual(Rules.unpassCascade(idx, passed, 'X2'), ['X2']);
+  assert.ok(passed.has('X1'));
+  // X1 es prelación de Y: quitarlo sí arrastra a Y
+  assert.deepEqual(new Set(Rules.unpassCascade(idx, passed, 'X1')), new Set(['X1', 'Y']));
+});
+
+test('cleanPassed no depura por correquisitos pendientes', () => {
+  const { idx } = nuevoCo();
+  const passed = new Set(['A', 'X2']); // X1 (su correquisito) no está aprobado
+  Rules.cleanPassed(idx, passed);
+  assert.deepEqual([...passed].sort(), ['A', 'X2']);
+});
