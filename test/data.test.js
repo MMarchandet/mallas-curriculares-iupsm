@@ -1,0 +1,90 @@
+'use strict';
+// Valida la integridad de los datos de las mallas (CAREERS en js/data.js).
+// Uso: node --test
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function loadCareers() {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  return new Function(src + '\nreturn {CAREERS, PAL};')();
+}
+
+const { CAREERS, PAL } = loadCareers();
+
+function indexar(C) {
+  const mapa = new Map(), dup = [];
+  C.sem.forEach((s, i) => s.forEach(cu => {
+    if (mapa.has(cu.c)) dup.push(cu.c);
+    mapa.set(cu.c, { cu, i });
+  }));
+  return { mapa, dup };
+}
+
+for (const [k, C] of Object.entries(CAREERS)) {
+  const { mapa, dup } = indexar(C);
+
+  test(`[${k}] códigos únicos`, () => {
+    assert.deepEqual(dup, []);
+  });
+
+  test(`[${k}] la suma de uc coincide con el total`, () => {
+    let suma = 0;
+    mapa.forEach(({ cu }) => { suma += cu.uc; });
+    assert.equal(suma, C.total);
+  });
+
+  test(`[${k}] cada materia tiene area existente y color de paleta válido`, () => {
+    mapa.forEach(({ cu }) => assert.ok(C.areas[cu.a], `area inexistente ${cu.c}: ${cu.a}`));
+    for (const a in C.areas) assert.ok(PAL[C.areas[a][1]], `color inválido en area ${a}`);
+    assert.ok(PAL[C.color], 'color de carrera inválido');
+  });
+
+  test(`[${k}] las prelaciones existen`, () => {
+    const problemas = [];
+    mapa.forEach(({ cu }) => (cu.p || []).forEach(p => {
+      if (!mapa.has(p)) problemas.push(`${cu.c} (${cu.n}) -> ${p} inexistente`);
+    }));
+    assert.deepEqual(problemas, []);
+  });
+
+  // Una prelación al mismo semestre o posterior solo se admite si la materia lleva una nota
+  // (campo nt) que documenta la interpretación del pensum oficial.
+  test(`[${k}] las prelaciones apuntan a un semestre anterior (salvo notas documentadas)`, () => {
+    const problemas = [];
+    mapa.forEach(({ cu, i }) => (cu.p || []).forEach(p => {
+      const t = mapa.get(p);
+      if (!t || t.i < i || cu.nt) return;
+      problemas.push(`${cu.c} (s${i + 1}) -> ${p} (s${t.i + 1})`);
+    }));
+    assert.deepEqual(problemas, []);
+  });
+
+  test(`[${k}] sin ciclos de prelación`, () => {
+    const estado = {};
+    const ciclos = [];
+    const visitar = (c) => {
+      if (estado[c] === 2) return;
+      if (estado[c] === 1) { ciclos.push(c); return; }
+      estado[c] = 1;
+      for (const p of mapa.get(c).cu.p || []) {
+        if (!mapa.has(p)) continue;
+        visitar(p);
+      }
+      estado[c] = 2;
+    };
+    mapa.forEach((_, c) => visitar(c));
+    assert.deepEqual(ciclos, []);
+  });
+
+  test(`[${k}] los correquisitos (co) existen y están en el mismo semestre o uno anterior`, () => {
+    const problemas = [];
+    mapa.forEach(({ cu, i }) => (cu.co || []).forEach(c => {
+      const t = mapa.get(c);
+      if (!t) problemas.push(`${cu.c} (${cu.n}) -> co ${c} inexistente`);
+      else if (t.i > i) problemas.push(`${cu.c} (s${i + 1}) -> co ${c} (s${t.i + 1}) es de un semestre posterior`);
+    }));
+    assert.deepEqual(problemas, []);
+  });
+}
