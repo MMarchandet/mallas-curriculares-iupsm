@@ -245,6 +245,7 @@ function openCareer(k){
   $("tMatTotal").textContent = Object.keys(byCode).length;
   // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores)
   Rules.cleanPassed(idx, passed);
+  Busqueda.attach(byCode);
   applyPassedStyles();
   updateTracker();
   requestAnimationFrame(drawWires);
