@@ -738,7 +738,7 @@ dsi: {
  ],
  [
   {c:"4801357",n:"Diseño industrial VII",ht:3,hp:4,hl:0,uc:5,a:"dis",p:["4801356"]},
-  {c:"4801237",n:"Creatividad",ht:2,hp:2,hl:0,uc:3,a:"dis",p:["4802336"]},
+  {c:"4801237",n:"Creatividad",ht:2,hp:2,hl:0,uc:3,a:"dis",p:[],nt:"El pensum oficial cita un código inexistente (4802336); sin prelación hasta confirmar."},
   {c:"4801327",n:"Control de calidad",ht:1,hp:2,hl:0,uc:2,a:"tec",p:["4801336"]},
   {c:"4801337",n:"Ingeniería del trabajo",ht:2,hp:2,hl:0,uc:3,a:"ges",p:["4802335"]},
   {c:"4802327",n:"Electiva III",ht:3,hp:0,hl:0,uc:2,a:"ele",p:["4803326"]},

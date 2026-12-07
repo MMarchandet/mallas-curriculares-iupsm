@@ -23,14 +23,9 @@ const { CAREERS, PAL } = loadCareers();
 const PENDIENTE_MISMO_SEMESTRE = [
   ['eln', '4402339', '4402329'],
 ];
-// Prelación a un código que no existe en la carrera.
-const PENDIENTE_INEXISTENTE = [
-  ['dsi', '4801237', '4802336'],
-];
 const clave = (k, c, p) => `${k}:${c}->${p}`;
 const setPend = (lista) => new Set(lista.map(x => clave(...x)));
 const pendSem = setPend(PENDIENTE_MISMO_SEMESTRE);
-const pendInex = setPend(PENDIENTE_INEXISTENTE);
 
 function indexar(C) {
   const mapa = new Map(), dup = [];
@@ -60,16 +55,12 @@ for (const [k, C] of Object.entries(CAREERS)) {
     assert.ok(PAL[C.color], 'color de carrera inválido');
   });
 
-  test(`[${k}] las prelaciones existen (salvo pendientes conocidos)`, () => {
-    const problemas = [], vistos = new Set();
+  test(`[${k}] las prelaciones existen`, () => {
+    const problemas = [];
     mapa.forEach(({ cu }) => (cu.p || []).forEach(p => {
-      if (mapa.has(p)) return;
-      const key = clave(k, cu.c, p);
-      if (pendInex.has(key)) vistos.add(key); else problemas.push(`${cu.c} (${cu.n}) -> ${p} inexistente`);
+      if (!mapa.has(p)) problemas.push(`${cu.c} (${cu.n}) -> ${p} inexistente`);
     }));
     assert.deepEqual(problemas, []);
-    const obsoletos = [...pendInex].filter(x => x.startsWith(k + ':') && !vistos.has(x));
-    assert.deepEqual(obsoletos, [], 'pendiente ya corregido: quítalo de la lista');
   });
 
   test(`[${k}] las prelaciones apuntan a un semestre anterior (salvo pendientes conocidos)`, () => {
