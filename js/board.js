@@ -1,10 +1,11 @@
-// El estado compartido (current, byCode, idx, passed, extra, pinned) se declara en js/state.js
+// Tablero de la carrera abierta: openCareer arma las columnas de semestre y las tarjetas con sus eventos,
+// y applyPassedStyles repinta el estado de cada tarjeta y el avance de cada semestre.
+// Escribe current, byCode, idx y passed (js/state.js) al abrir la carrera; `semCols` es privado de este archivo.
 let semCols = [];
 
 // Atajo de las reglas puras sobre el estado actual
 const canPass = code => Rules.canPass(idx, passed, code);
 
-// ---------- Career view ----------
 function openCareer(k){
   current = k;
   const C = CAREERS[k];

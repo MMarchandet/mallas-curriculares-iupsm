@@ -1,5 +1,5 @@
 // Navegación: muestra el menú o una carrera según el hash (#/ menú, #/<id> carrera; ver js/router.js).
-// Va aparte de ui.js porque cambia por motivos distintos que la malla. Se carga al final.
+// Va aparte del menú (js/menu.js) y del tablero (js/board.js) porque cambia por motivos distintos. Se carga al final.
 // Cada cambio de hash añade una entrada al historial, así Atrás/Adelante cambian de vista.
 function route(){
   const id = Router.resolve(location.hash, CAREERS);

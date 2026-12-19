@@ -1,5 +1,5 @@
 // Panel de acciones de la materia fijada: Aprobar / Cursando / Quitar, nota y nombre de la electiva.
-// Solo pinta y reenvía lo que elige la persona; las reglas las aplica ui.js con Registro (js/record.js).
+// Solo pinta y reenvía lo que elige la persona; las reglas las aplica js/actions.js con Registro (js/record.js).
 // Se inserta justo después de la tarjeta (no dentro, porque la tarjeta ya es un botón) para que
 // con Tab se llegue a él desde la tarjeta.
 const PanelRegistro = (() => {

@@ -1,5 +1,6 @@
 // Botones de exportar e importar el progreso (menú principal). Usa ProgresoIO (js/io.js) y
-// Registro (js/record.js) para validar y las utilidades de ui.js (esc, toast, askConfirm, showMenu), por lo que se carga después de ui.js.
+// Registro (js/record.js) para validar y las utilidades de la interfaz (esc de js/dom.js, toast de js/toast.js,
+// askConfirm de js/confirm.js y showMenu de js/menu.js), por lo que se carga después de ellos.
 (() => {
   const MAX_BYTES = 1024 * 1024;
   const msg = $("ioMsg");

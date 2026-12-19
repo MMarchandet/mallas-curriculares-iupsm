@@ -12,7 +12,7 @@ const Busqueda = (() => {
     return normalizar(cu.n).includes(consulta) || normalizar(cu.c).includes(consulta);
   }
 
-  let cards = {}; // código -> {data, el}; lo entrega ui.js con attach()
+  let cards = {}; // código -> {data, el}; lo entrega js/board.js con attach()
 
   function aplicar(){
     const input = document.getElementById("q");
