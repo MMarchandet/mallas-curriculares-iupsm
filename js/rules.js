@@ -101,6 +101,24 @@ const Rules = (() => {
     return quitadas;
   }
 
+  // Depuración estricta (importación y enlace de compartir): quita las aprobadas que incumplen
+  // prelaciones, correquisitos o UC exigidas según canPass, evaluando cada una sin sí misma, y repite
+  // porque quitar una puede invalidar otras. Supone códigos existentes en la carrera.
+  // Modifica `passed` y devuelve lo quitado, [{codigo, motivo}], para poder avisar.
+  function depurarAprobadas(idx, passed){
+    const quitadas = [];
+    let cambio = true;
+    while (cambio){
+      cambio = false;
+      [...passed].forEach(c => {
+        passed.delete(c);
+        if (canPass(idx, passed, c).ok) passed.add(c);
+        else { quitadas.push({codigo: c, motivo: "no cumple prelaciones, correquisitos o UC exigidas"}); cambio = true; }
+      });
+    }
+    return quitadas;
+  }
+
   // Códigos de las materias no aprobadas que se pueden cursar ya: prelaciones, correquisitos
   // aprobables y UC exigidas cumplidos (mismo criterio que canPass). Respeta el orden de la malla.
   function availableNow(career, idx, passed){
@@ -118,7 +136,7 @@ const Rules = (() => {
     return {uc, n, mat, totalUC: career.total};
   }
 
-  return {buildIndex, reqUC, ucApproved, canPass, unpassCascade, unpassMany, approveMany, cleanPassed, availableNow, stats};
+  return {buildIndex, reqUC, ucApproved, canPass, unpassCascade, unpassMany, approveMany, cleanPassed, depurarAprobadas, availableNow, stats};
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Rules;

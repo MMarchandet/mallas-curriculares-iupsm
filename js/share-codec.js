@@ -60,12 +60,17 @@ const Compartir = (() => {
     return aBase64url(bytes) === texto ? bytes : null;
   }
 
-  // Limpia un nombre para mostrarlo: sin caracteres de control (C0, C1), de formato bidireccional
-  // ni sustitutos sueltos, sin "<" ni ">", con los espacios unidos y recortados. No trunca.
+  // Limpia un nombre para mostrarlo: sin caracteres de control (C0, C1, que pasan a espacio), sin
+  // marcas de dirección (U+061C, U+200E/F, U+202A-E, U+2066-9) ni espacio de ancho cero (U+200B),
+  // que se eliminan; U+200D se conserva porque une los emojis compuestos. Sin sustitutos sueltos,
+  // sin "<" ni ">", con los espacios unidos y recortados. No trunca.
+  // NO escapa HTML (deja "&", comillas, etc.): la interfaz debe mostrar el nombre solo con
+  // textContent, nunca con innerHTML ni dentro de un atributo armado como texto.
   function sanearNombre(texto){
     return String(texto == null ? "" : texto)
       .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
-      .replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ")
+      .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+      .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
       .replace(/[<>]/g, "")
       .replace(/\s+/g, " ")
       .trim();
@@ -100,7 +105,7 @@ const Compartir = (() => {
   // Lee <datos> de un enlace contra `carrera`. Devuelve {ok:false, motivo, error} si el texto está
   // dañado o es de otra versión o carrera (nunca datos a medias), o
   // {ok:true, aprobadas:Set, cursando:Set, nombre:texto|null, descartes:[{codigo, motivo}]}.
-  // Lo decodificado pasa por la misma depuración que lo guardado (Rules.cleanPassed y
+  // Lo decodificado pasa por la misma depuración estricta que la importación (Rules.depurarAprobadas y
   // Registro.validarExtra); `descartes` informa lo que se quitó (codigo null: aviso sobre el nombre).
   function decodificar(carrera, texto){
     if (typeof texto !== "string" || !texto) return fallo("vacio");
@@ -136,7 +141,7 @@ const Compartir = (() => {
 
     const idx = R.buildIndex(carrera);
     const passed = new Set(leidas.aprobadas);
-    R.cleanPassed(idx, passed).forEach(d => descartes.push(d));
+    R.depurarAprobadas(idx, passed).forEach(d => descartes.push(d));
     const r = Reg.validarExtra(idx, passed, {cursando: [...leidas.cursando]});
     r.descartes.forEach(d => descartes.push(d));
     return {ok: true, aprobadas: passed, cursando: r.extra.cursando, nombre, descartes};

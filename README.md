@@ -65,13 +65,13 @@ Formato (versión 1): `1<estados>[.<nombre>]`, solo con los caracteres `A-Z a-z 
 
 - `1`: versión del formato. Una versión desconocida se rechaza.
 - `<estados>`: base64url sin relleno de 2 bytes de huella de la carrera (FNV-1a de sus códigos en el orden de la malla, plegado a 16 bits) seguidos de 2 bits por materia en ese mismo orden (semestre a semestre, del bit más alto al más bajo de cada byte): `00` pendiente, `01` cursando, `10` aprobada; `11` no se usa y los bits sobrantes del último byte van en `0`. La huella hace que un enlace de otra carrera, o de una malla que cambió de materias u orden, se rechace en vez de marcar materias equivocadas.
-- `.<nombre>` (opcional): base64url sin relleno del nombre en UTF-8, de hasta 40 caracteres (unidades UTF-16, como `String.length`). Se sanea al armar y al leer: se quitan los caracteres de control, las marcas de dirección de texto, los sustitutos sueltos y `<` `>`, y se unen los espacios. Debe mostrarse con `textContent`.
+- `.<nombre>` (opcional): base64url sin relleno del nombre en UTF-8, de hasta 40 caracteres (unidades UTF-16, como `String.length`). Se sanea al armar y al leer: se quitan los caracteres de control, las marcas de dirección de texto (incluida U+061C), el espacio de ancho cero (U+200B; U+200D se conserva porque une los emojis compuestos), los sustitutos sueltos y `<` `>`, y se unen los espacios. Debe mostrarse con `textContent`.
 
 Ejemplo, Ingeniería Civil con el primer semestre aprobado, Matemáticas II y Álgebra lineal en curso, a nombre de «Ana Pérez»: `#/civ/c/1rCqqqlAAAAAAAAAAAAAAAAAAAA.QW5hIFDDqXJleg`.
 
 Largo del enlace (`#/<id>/c/<datos>`, sin la dirección del sitio): de 31 a 36 caracteres sin nombre y como máximo 197 con un nombre de 40 en el peor caso (40 caracteres de 3 bytes en UTF-8, como `中`; con letras ASCII son 91 y con `ñ` o emoji, 144).
 
-`Compartir.decodificar(carrera, texto)` valida versión, caracteres, longitud, huella, estados y nombre; ante cualquier error devuelve `{ok: false, motivo, error}` (con el texto para el usuario de la tabla `Compartir.ERRORES`) y nunca datos a medias. Si el texto es válido, lo leído pasa por la misma depuración que lo guardado en el navegador (`Rules.cleanPassed` y `Registro.validarExtra`) y devuelve `{ok: true, aprobadas, cursando, nombre, descartes}`, donde `descartes` lista lo que se quitó y por qué. `Compartir.codificar(carrera, {aprobadas, cursando}, nombre)` rechaza códigos que no son de la carrera y nombres de más de 40 caracteres.
+`Compartir.decodificar(carrera, texto)` valida versión, caracteres, longitud, huella, estados y nombre; ante cualquier error devuelve `{ok: false, motivo, error}` (con el texto para el usuario de la tabla `Compartir.ERRORES`) y nunca datos a medias. Si el texto es válido, lo leído pasa por la misma depuración estricta que la importación (`Rules.depurarAprobadas`: prelaciones, correquisitos y UC exigidas; y `Registro.validarExtra`) y devuelve `{ok: true, aprobadas, cursando, nombre, descartes}`, donde `descartes` lista lo que se quitó y por qué. `Compartir.codificar(carrera, {aprobadas, cursando}, nombre)` rechaza códigos que no son de la carrera y nombres de más de 40 caracteres.
 
 ## Fuente de los datos
 
@@ -146,7 +146,7 @@ node --test
 ```
 
 - `test/data.test.js` valida los datos: códigos únicos por carrera, prelaciones existentes y a un semestre anterior (salvo materias con nota `nt`), correquisitos existentes y del mismo semestre o anterior, sin ciclos de prelación, suma de UC igual al total y áreas válidas.
-- `test/rules.test.js` prueba la lógica de `js/rules.js` (incluida `availableNow`).
+- `test/rules.test.js` prueba la lógica de `js/rules.js` (incluidas `availableNow` y `depurarAprobadas`).
 - `test/io.test.js` prueba la exportación y la validación de importación de `js/io.js` en las versiones 1 y 2: estructura, tipos, códigos inexistentes, repetidos, prelaciones/UC/correquisitos, materias en curso, notas, electivas y un recorrido con los datos reales.
 - `test/storage.test.js` prueba `js/storage.js` con un `localStorage` en memoria: lectura del formato original, datos dañados o bloqueados (se informan sin tocar lo guardado) y escritura en claves separadas.
 - `test/record.test.js` prueba la lógica de `js/record.js`: estados y sus requisitos, cascada, validación de notas, índice académico, electivas y validación de lo guardado.
@@ -154,7 +154,7 @@ node --test
 - `test/list-view.test.js` prueba la parte pura de `js/list-view.js`: la elección de vista por ancho y preferencia (incluidas preferencias no válidas) las partes de la prelación que comparten tablero y lista (S/P, texto extra, correquisitos y nota `nt`) y el modelo de filas por semestre (estados, nota, electiva, totales, que no modifica lo que recibe y que las disponibles coinciden con `Rules.availableNow` en las carreras reales).
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
-- `test/share-codec.test.js` prueba `js/share-codec.js`: ida y vuelta con estados al azar, vacíos y completos en las 8 carreras, largo del enlace con un nombre de 40, saneado del nombre (HTML, emoji, controles), que notas y electivas no viajan, y el rechazo de datos dañados, truncados, de versión desconocida o de otra carrera.
+- `test/share-codec.test.js` prueba `js/share-codec.js`: ida y vuelta con estados al azar, vacíos y completos en las 8 carreras, largo del enlace con un nombre de 40, saneado del nombre (HTML, emoji, controles), que notas y electivas no viajan, que alterar los bits de cualquier materia nunca descarta nada sin informarlo, y el rechazo de datos dañados, truncados, de versión desconocida o de otra carrera.
 - `test/sw.test.js` comprueba que `sw.js` precarga todo `<script src>` y `<link href>` local de `index.html` y los iconos del manifiesto, que todo lo precargado existe, que está la línea `const VERSION = "dev";` que reemplaza el despliegue, que existe la constante `EMERGENCIA` y que `ci.yml` publica `sw.js` y el manifiesto y despliega solo si pasan los tests.
 - `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento de compartir `c/<datos>` (y que otros restos se ignoran), ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse` (también con los datos de compartir), una ruta por cada carrera real y que el título base coincide con el de `index.html`.
 

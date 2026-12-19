@@ -121,6 +121,8 @@ test('el nombre se sanea: sin HTML, controles ni marcas bidireccionales; el emoj
     ['José 🎓👩🏽‍🎓', 'José 🎓👩🏽‍🎓'],
     ['  \t  ', null],
     ['\ud83d sola', 'sola'],
+    ['An\u200ba \u061cP\u200eé\u200frez\u2066', 'Ana Pérez'],
+    ['👩\u200d💻 Ana', '👩\u200d💻 Ana'],
   ];
   for (const [entrada, esperado] of casos) {
     const r = ida(carrera, {}, entrada);
@@ -128,7 +130,7 @@ test('el nombre se sanea: sin HTML, controles ni marcas bidireccionales; el emoj
     const d = Compartir.decodificar(carrera, r.texto);
     assert.equal(d.nombre, esperado, JSON.stringify(entrada));
     assert.deepEqual(d.descartes, []);
-    if (esperado) assert.doesNotMatch(d.nombre, /[<>\u0000-\u001f\u007f-\u009f\u202a-\u202e]/);
+    if (esperado) assert.doesNotMatch(d.nombre, /[<>\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/);
   }
 });
 
@@ -217,7 +219,7 @@ test('rechaza el enlace de otra carrera, incluso con la misma cantidad de materi
   }
 });
 
-test('un estado imposible se depura como lo guardado y se informa lo descartado', () => {
+test('un estado imposible se depura como en la importación y se informa lo descartado', () => {
   const carrera = CAREERS.sis;
   const lista = codigos(carrera);
   const idx = Rules.buildIndex(carrera);
@@ -228,16 +230,64 @@ test('un estado imposible se depura como lo guardado y se informa lo descartado'
   assert.deepEqual(r.descartes.map(d => d.codigo).sort(), ['4701242', '4702232']);
   assert.ok(r.descartes.every(d => typeof d.motivo === 'string' && d.motivo));
 
+  // Tan estricto como la importación: Metodología de la investigación II (exige 97 UC) con solo su
+  // prelación aprobada se descarta por UC, aunque sus prelaciones se cumplan.
+  const uc = Compartir.decodificar(carrera, ida(carrera, { aprobadas: ['4703121', '4701236'] }).texto);
+  assert.equal(Rules.reqUC(idx.byCode['4701236']), 97);
+  assert.deepEqual([...uc.aprobadas], ['4703121']);
+  assert.deepEqual(uc.descartes, [{ codigo: '4701236', motivo: 'no cumple prelaciones, correquisitos o UC exigidas' }]);
+
   // Al azar: el resultado es exactamente lo que deja la depuración y todo lo quitado se informa.
   const rnd = azar(99);
   for (let i = 0; i < 50; i++) {
     const aprobadas = lista.filter(() => rnd() < 0.4), cursando = lista.filter(() => rnd() < 0.2);
     const d = Compartir.decodificar(carrera, ida(carrera, { aprobadas, cursando }).texto);
     const esperadas = new Set(aprobadas);
-    const quitadas = Rules.cleanPassed(idx, esperadas);
+    const quitadas = Rules.depurarAprobadas(idx, esperadas);
     const ext = Reg.validarExtra(idx, esperadas, { cursando: cursando.filter(c => !aprobadas.includes(c)) });
     assert.deepEqual(d.aprobadas, esperadas);
     assert.deepEqual(d.cursando, ext.extra.cursando);
     assert.equal(d.descartes.length, quitadas.length + ext.descartes.length);
+  }
+});
+
+test('alterar los bits de una materia nunca descarta nada en silencio', () => {
+  // Para cada carrera, sobre el estado vacío y el completo, se fuerza cada materia a cada estado
+  // (pendiente, cursando, aprobada) directamente en los bytes: lo que se pidió y no quedó debe estar
+  // en `descartes`, y lo que quedó debe cumplir sus requisitos.
+  for (const id of IDS) {
+    const carrera = CAREERS[id];
+    const lista = codigos(carrera);
+    const idx = Rules.buildIndex(carrera);
+    const todas = new Set();
+    Rules.approveMany(idx, todas, lista);
+    for (const base of [new Set(), todas]) {
+      const bytes = Buffer.from(ida(carrera, { aprobadas: base }).texto.slice(1), 'base64url');
+      lista.forEach((codigo, i) => {
+        for (const v of [0, 1, 2]) {
+          const b = Buffer.from(bytes);
+          const desp = 6 - 2 * (i % 4);
+          b[2 + (i >> 2)] = (b[2 + (i >> 2)] & ~(3 << desp)) | (v << desp);
+          const pedidas = { aprobadas: [], cursando: [] };
+          lista.forEach((c, j) => {
+            const w = (b[2 + (j >> 2)] >> (6 - 2 * (j % 4))) & 3;
+            if (w === 2) pedidas.aprobadas.push(c); else if (w === 1) pedidas.cursando.push(c);
+          });
+          const d = Compartir.decodificar(carrera, '1' + b.toString('base64url'));
+          const donde = id + ' ' + codigo + '=' + v;
+          assert.equal(d.ok, true, donde);
+          const informadas = new Set(d.descartes.map(x => x.codigo));
+          const perdidas = [...pedidas.aprobadas.filter(c => !d.aprobadas.has(c)),
+                            ...pedidas.cursando.filter(c => !d.cursando.has(c))];
+          assert.deepEqual(perdidas.filter(c => !informadas.has(c)), [], donde);
+          assert.equal(informadas.size, perdidas.length, donde);
+          for (const c of d.aprobadas) {
+            const sin = new Set(d.aprobadas); sin.delete(c);
+            assert.equal(Rules.canPass(idx, sin, c).ok, true, donde + ': ' + c + ' aprobada sin requisitos');
+          }
+          for (const c of d.cursando) assert.equal(Rules.canPass(idx, d.aprobadas, c).ok, true, donde + ': ' + c + ' en curso sin requisitos');
+        }
+      });
+    }
   }
 });
