@@ -12,6 +12,9 @@
 // El despliegue (.github/workflows/ci.yml) reemplaza "dev" por el SHA del commit publicado.
 // Mantén esta línea tal cual: el paso de despliegue la busca con sed.
 const VERSION = "dev";
+// Salida de emergencia (ver README): en true, esta versión se activa sin esperar al aviso, borra las cachés
+// de la app, se desregistra y recarga las pestañas, que vuelven a cargar todo de la red sin service worker.
+const EMERGENCIA = false;
 const PREFIJO_CACHE = "mallas-";
 const CACHE = PREFIJO_CACHE + VERSION;
 const ESPERA_RED_MS = 3000;
@@ -57,28 +60,38 @@ const PRECARGA = [
 ];
 
 // Para las pruebas de Node (test/sw.test.js); en el navegador `module` no existe.
-if (typeof module !== "undefined") module.exports = { VERSION, CACHE, PRECARGA };
+if (typeof module !== "undefined") module.exports = { VERSION, EMERGENCIA, CACHE, PRECARGA };
 
 // URL absoluta de un recurso relativo al alcance del service worker
 function enAlcance(ruta) {
   return new URL(ruta, self.registration.scope).href;
 }
 
+function borrarCaches(conservar) {
+  return caches.keys().then(nombres => Promise.all(nombres
+    .filter(n => n.startsWith(PREFIJO_CACHE) && n !== conservar)
+    .map(n => caches.delete(n))));
+}
+
+// Solo recarga las pestañas que controlaba: tras la recarga ya no tienen service worker, así que no se repite
+function desactivar() {
+  return borrarCaches(null)
+    .then(() => self.registration.unregister())
+    .then(() => self.clients.matchAll({ type: "window" }))
+    .then(pestañas => Promise.all(pestañas.map(p => p.navigate(p.url))));
+}
+
 self.addEventListener("install", event => {
+  if (EMERGENCIA) { self.skipWaiting(); return; }
   // cache: "reload" salta la caché HTTP del navegador (GitHub Pages la fija en 10 minutos)
   const pedidos = PRECARGA.map(ruta => new Request(enAlcance(ruta), { cache: "reload" }));
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(pedidos)));
 });
 
 self.addEventListener("activate", event => {
+  if (EMERGENCIA) { event.waitUntil(desactivar()); return; }
   // Solo se borran las cachés propias: el origen (usuario.github.io) lo comparten otros sitios del mismo usuario
-  event.waitUntil(
-    caches.keys()
-      .then(nombres => Promise.all(nombres
-        .filter(n => n.startsWith(PREFIJO_CACHE) && n !== CACHE)
-        .map(n => caches.delete(n))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil(borrarCaches(CACHE).then(() => self.clients.claim()));
 });
 
 // js/pwa.js lo envía cuando la persona pulsa "Recargar" en el aviso de versión nueva
@@ -88,7 +101,7 @@ self.addEventListener("message", event => {
 
 self.addEventListener("fetch", event => {
   const pedido = event.request;
-  if (pedido.method !== "GET") return;
+  if (EMERGENCIA || pedido.method !== "GET") return;
   if (!pedido.url.startsWith(self.registration.scope)) return; // otro origen o fuera del alcance
   if (pedido.destination === "image") {
     event.respondWith(cachePrimero(pedido));

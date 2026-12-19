@@ -15,8 +15,8 @@ const vm = require('node:vm');
 function cargarSw() {
   const modulo = { exports: {} };
   vm.runInNewContext(leer('sw.js'), { module: modulo, self: { addEventListener() {} } }, { filename: 'sw.js' });
-  const { VERSION, CACHE, PRECARGA } = modulo.exports;
-  return { VERSION, CACHE, PRECARGA: Array.from(PRECARGA) }; // arreglo de este contexto, para deepEqual
+  const { VERSION, EMERGENCIA, CACHE, PRECARGA } = modulo.exports;
+  return { VERSION, EMERGENCIA, CACHE, PRECARGA: Array.from(PRECARGA) }; // arreglo de este contexto, para deepEqual
 }
 const SW = cargarSw();
 const INDEX = leer('index.html');
@@ -61,6 +61,11 @@ test('sw.js define la constante VERSION en la línea que reemplaza el despliegue
   assert.equal(SW.VERSION, 'dev');
   assert.equal(SW.CACHE, 'mallas-dev');
   assert.match(leer('sw.js'), /^const VERSION = "dev";\r?$/m);
+});
+
+test('sw.js tiene la salida de emergencia en una constante booleana', () => {
+  assert.equal(typeof SW.EMERGENCIA, 'boolean');
+  assert.match(leer('sw.js'), /^const EMERGENCIA = (false|true);\r?$/m);
 });
 
 test('el manifiesto se abre en la raíz del sitio, con alcance relativo e iconos de 192 y 512', () => {
