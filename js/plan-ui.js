@@ -10,6 +10,7 @@ function renderPlan(){
   const cp = Plan.criticalPath(idx, passed);
   const chain = new Set(cp.cadena);
   for (const c in byCode) byCode[c].el.classList.toggle("crit", critOn && chain.has(c));
+  ListaVista.marcarCritica(critOn ? cp.cadena : []);
   $("critBtn").setAttribute("aria-pressed", String(critOn));
   $("critBtn").hidden = !cp.cadena.length;
   $("critTxt").textContent = cp.semestres

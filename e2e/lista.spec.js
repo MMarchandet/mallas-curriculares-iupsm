@@ -140,6 +140,33 @@ test("la búsqueda filtra las filas, abre sus semestres y Enter lleva a la prime
   await expect(page.locator("#lista .lsem:visible")).toHaveCount(await page.evaluate(() => CAREERS.sis.sem.length));
 });
 
+test("la ruta crítica se resalta en las filas con texto y se mantiene al cambiar de vista", async ({ page }) => {
+  const cadena = await page.evaluate(() => Plan.criticalPath(idx, passed).cadena);
+  expect(cadena.length).toBeGreaterThan(0);
+  const criticasLista = page.locator("#lista .lmain.crit");
+  const criticasTablero = page.locator("#board .card.crit");
+  const codigos = loc => loc.evaluateAll(els => els.map(e => e.dataset.code).sort());
+
+  await page.locator("#critBtn").click();
+  await expect(page.locator("#critBtn")).toHaveAttribute("aria-pressed", "true");
+  await expect(criticasLista).toHaveCount(cadena.length);
+  expect(await codigos(criticasLista)).toEqual([...cadena].sort());
+  await abrirSemestre(page, 0);
+  await expect(fila(page, cadena[0]).locator(".lcrit")).toHaveText("★ Ruta crítica");
+  await expect(fila(page, cadena[0]).locator(".lcrit")).toBeVisible();
+
+  // Al pasar al tablero y volver, el resaltado sigue en ambas vistas
+  await page.locator("#vistaBtn").click();
+  await expect(criticasTablero).toHaveCount(cadena.length);
+  expect(await codigos(criticasTablero)).toEqual([...cadena].sort());
+  await page.locator("#vistaBtn").click();
+  await expect(criticasLista).toHaveCount(cadena.length);
+
+  await page.locator("#critBtn").click();
+  await expect(criticasLista).toHaveCount(0);
+  await expect(page.locator("#lista .lcrit:visible")).toHaveCount(0);
+});
+
 test("sin elección la vista sigue el ancho; la elegida se recuerda al recargar y no cambia con el tamaño", async ({ page }) => {
   // Sin elección: al ensanchar la ventana pasa al tablero y al estrecharla vuelve a la lista
   await page.setViewportSize({ width: 1280, height: 800 });

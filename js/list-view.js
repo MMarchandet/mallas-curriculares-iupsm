@@ -71,6 +71,7 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
   let deCarrera = null;  // byCode de la carrera para la que se armó la lista (cambia al abrir otra)
   let semestres = [];    // por semestre: {det, cnt, bar, btn}
   let filas = {};        // código -> botón de la fila
+  let critica = new Set(); // materias de la ruta crítica resaltada (la entrega renderPlan, js/plan-ui.js)
 
   function visible(){ return !$("lista").hidden; }
 
@@ -92,7 +93,8 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
     setArea(b, A);
     b.innerHTML =
       `<span class="lnom">${esc(cu.n)}</span>` +
-      `<span class="lmeta"><span class="lcod">${esc(cu.c)}</span> · ${esc(cu.uc)} UC <span class="lest"></span></span>` +
+      `<span class="lmeta"><span class="lcod">${esc(cu.c)}</span> · ${esc(cu.uc)} UC <span class="lest"></span>` +
+      `<span class="lcrit" hidden>★ Ruta crítica</span></span>` +
       `<span class="lpre">${prelacionesHTML(cu)}</span>` +
       `<span class="lreg"></span>`;
     b.addEventListener("click", e => {
@@ -167,7 +169,21 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
           (f.bloqueo ? `<span class="lfalta">${esc(textoBloqueo(f.bloqueo))}</span>` : "");
       });
     });
+    pintarCritica();
   }
 
-  return {visible, ancla, refrescar};
+  // Resalta en las filas las materias de la ruta crítica (vacío: ninguna). Se recuerda para cuando
+  // la lista se arme o se muestre después.
+  function marcarCritica(codigos){
+    critica = new Set(codigos);
+    pintarCritica();
+  }
+  function pintarCritica(){
+    for (const c in filas){
+      filas[c].classList.toggle("crit", critica.has(c));
+      filas[c].querySelector(".lcrit").hidden = !critica.has(c);
+    }
+  }
+
+  return {visible, ancla, refrescar, marcarCritica};
 })();

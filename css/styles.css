@@ -345,6 +345,8 @@ footer ul{padding-left:18px;}
 .lmain.disponible .lest{color:var(--ok-text);}
 .lmain.bloqueada .lest{color:var(--muted); border-style:dashed;}
 .lmain.shake{animation:shake .5s;}
+.lmain.crit{box-shadow:0 0 0 3px #e0a100, 0 3px 10px rgba(224,161,0,.45);}
+.lmain .lcrit{font-size:11px; font-weight:800; border-radius:8px; padding:1px 7px; background:#e0a100; color:#14213d;}
 .lfilas .acts{margin:-4px 0 10px;}
 @media print{
   #lista{display:none !important;}
