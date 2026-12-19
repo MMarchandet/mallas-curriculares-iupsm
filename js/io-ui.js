@@ -60,9 +60,22 @@
     });
   }
 
+  // Avisa de un guardado fallido diciendo qué carreras quedaron completas, cuáles a medias y cuáles sin tocar.
+  function avisarGuardadoFallido(ids, completas, aMedias){
+    const titulo = k => CAREERS[k].title;
+    const sinTocar = ids.filter(k => !completas.includes(k) && !aMedias.includes(k));
+    const lineas = [];
+    if (completas.length) lineas.push("Guardadas por completo: " + completas.map(titulo).join(", "));
+    if (aMedias.length) lineas.push("A medias (se guardaron las aprobadas, pero no en curso, notas ni electivas): " + aMedias.map(titulo).join(", "));
+    if (sinTocar.length) lineas.push("Sin cambios: " + sinTocar.map(titulo).join(", "));
+    informar("Importación incompleta: el navegador bloqueó el almacenamiento local. " + lineas.join(" · "));
+    showMenu();
+    toast("No se pudo guardar todo el progreso importado", "El navegador bloqueó el almacenamiento local (¿modo privado o sin espacio?). Así quedó cada carrera:", "err", lineas);
+  }
+
   function aplicar(res){
     let importadas = 0;
-    const quitadasPrevias = [];
+    const quitadasPrevias = [], completas = [], ids = Object.keys(res.carreras);
     for (const k in res.carreras){
       const passed = new Set(res.carreras[k]);
       let extra = res.extras && res.extras[k];
@@ -73,10 +86,9 @@
         r.descartes.forEach(d => quitadasPrevias.push({carrera: k, codigo: d.codigo, motivo: "dato previo quitado: " + d.motivo}));
         extra = Registro.serializar(r.extra);
       }
-      if (!Progreso.save(k, passed) || !Progreso.saveExtra(k, extra)){
-        toast("No se pudo guardar el progreso importado", "El navegador bloqueó el almacenamiento local.", "err");
-        return;
-      }
+      if (!Progreso.save(k, passed)){ avisarGuardadoFallido(ids, completas, []); return; }
+      if (!Progreso.saveExtra(k, extra)){ avisarGuardadoFallido(ids, completas, [k]); return; }
+      completas.push(k);
       importadas += res.carreras[k].length;
     }
     const lineas = resumenDescartes(res.descartes.concat(quitadasPrevias));
