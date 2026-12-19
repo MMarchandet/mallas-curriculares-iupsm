@@ -22,11 +22,36 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - Modo claro y oscuro: sigue la preferencia del sistema (`prefers-color-scheme`) y el botón de la esquina superior derecha la sobrescribe; la elección se recuerda en `localStorage` (clave `iupsm-tema`). Todos los colores son variables CSS; los de área salen de `PAL` en `js/data.js` y se aclaran/oscurecen en CSS, así que añadir un color a `PAL` no requiere tocar el tema. El contraste de texto es de al menos 4.5:1 en ambos modos (incluidas las materias aprobadas y bloqueadas). Requiere un navegador con `light-dark()` y `color-mix()` (Chrome/Edge 123+, Firefox 120+, Safari 17.5+); en uno anterior la malla no se ve bien.
 - Enlace propio por carrera: el menú es `#/` y cada carrera `#/<id>` (por ejemplo [`#/civ`](https://mmarchandet.github.io/mallas-curriculares-iupsm/#/civ); los ids son las claves de `CAREERS` en `js/data.js`: `sis`, `arq`, `civ`, `ele`, `eln`, `ind`, `mnt`, `dsi`). Abrir una carrera o pulsar "Volver al menú" cambia el hash, así que los botones Atrás y Adelante del navegador alternan entre el menú y las carreras, y al recargar se queda en la misma carrera. El título de la pestaña cambia con la carrera. Un id inexistente muestra el menú y deja la dirección en `#/`. El segmento `#/<id>/c/<datos>` es el enlace para compartir el progreso (ver [Enlace para compartir](#enlace-para-compartir)); `js/router.js` lo reconoce, pero la interfaz todavía no lo abre ni lo genera, así que hoy esa dirección muestra la carrera sin aplicar los datos.
 - Vista previa al compartir el enlace (Open Graph y tarjeta grande de Twitter/X con `img/og.png`, 1200×630), favicon (`img/icon.svg`, y `img/apple-touch-icon.png` de 180×180 para iOS) y color de la barra del navegador (`theme-color`, claro y oscuro). Las URL de `og:image` y `og:url` en `index.html` son absolutas al sitio de GitHub Pages; si cambia la dirección del sitio hay que actualizarlas.
+- Uso sin conexión: publicado (por http/https) se puede instalar como aplicación y, tras la primera visita, abre sin internet con lo último que descargó. Avisa con «Hay una versión nueva · Recargar» cuando se publica una versión. Ver [Uso sin conexión](#uso-sin-conexión).
 - Impresión o PDF (Ctrl+P): hoja A4 horizontal con el tablero de la carrera completo en una página, leyenda y colores conservados, siempre en tema claro y sin botones ni controles; las tarjetas no se cortan entre páginas y las notas pasan a la hoja siguiente. Activa «Gráficos de fondo» si tu navegador no lo hace solo.
 
 ## Uso
 
-Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`, incluidos los enlaces `index.html#/civ`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions); publica `index.html`, `css/`, `js/` e `img/`.
+Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`, incluidos los enlaces `index.html#/civ`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions); publica `index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/` e `img/`, y al preparar el sitio cambia la `VERSION` de `sw.js` por el SHA del commit.
+
+## Uso sin conexión
+
+Solo funciona en el sitio publicado (http o https). Por `file://` no hay service worker: `js/pwa.js` no hace nada y la app funciona igual que antes, con red o sin ella, porque todo está en el disco.
+
+- `manifest.webmanifest` permite instalarla («Agregar a la pantalla de inicio» o «Instalar aplicación»): se abre en `./` (la raíz del sitio, también bajo `/mallas-curriculares-iupsm/`), en su propia ventana, sin la barra del navegador (`standalone`), con los iconos `img/icon-192.png`, `img/icon-512.png` e `img/icon-maskable-512.png` (fondo completo, para las máscaras de Android), generados desde `img/icon.svg`.
+- `sw.js` (service worker, en la raíz para que su alcance sea todo el sitio) guarda una copia en la caché `mallas-<VERSION>`. Al instalarse precarga `index.html`, el manifiesto, `css/styles.css`, todos los `js/` que carga la página y los iconos (`PRECARGA`; `img/og.png` no, porque solo la usan las redes sociales). `test/sw.test.js` falla si `index.html` o el manifiesto piden algo que no está en la lista o si la lista nombra un archivo que no existe: **al añadir un script, una hoja de estilos o un icono hay que sumarlo a `PRECARGA`**.
+- Estrategia de caché:
+  - Páginas (navegación), HTML, JS, CSS y manifiesto: **red primero**. Si la red falla o tarda más de 3 s, responde con la copia guardada (si no hay copia, sigue esperando a la red). Cada respuesta buena de la red actualiza la copia.
+  - Imágenes: **caché primero**; lo que no está se descarga y se guarda.
+  - Peticiones de otros orígenes, fuera del alcance o que no son GET: no se interceptan.
+- Versiones: el despliegue reemplaza `const VERSION = "dev";` por el SHA del commit, así que cada publicación estrena caché. La versión nueva se descarga sola en segundo plano, pero no toma el control mientras la página está abierta: aparece el aviso «Hay una versión nueva · Recargar» y, al pulsar el botón, se activa y la página se recarga una vez. Al activarse borra las cachés `mallas-*` anteriores (solo esas: el origen `usuario.github.io` lo comparten otros sitios del mismo usuario). Lo guardado en `localStorage` no se toca.
+- En el equipo, `node e2e/serve.js` sirve el sitio por http con `VERSION` `dev`; para ver un cambio con el service worker ya instalado, usa el aviso, recarga con Ctrl+Mayús+R o marca «Update on reload» en DevTools > Application > Service workers.
+
+### Salida de emergencia
+
+Si una versión publicada deja la app rota para quien ya la tiene instalada (por ejemplo, responde siempre con archivos viejos), se publica un `sw.js` que se desregistra:
+
+1. En `sw.js`, cambia `const EMERGENCIA = false;` por `const EMERGENCIA = true;` (no toques nada más; las pruebas siguen pasando y el despliegue sale como siempre).
+2. Haz commit en `main` y push. El workflow publica el sitio en un par de minutos.
+3. El navegador vuelve a pedir `sw.js`, sin usar la caché HTTP, cada vez que se abre o recarga la página. Al ver el cambio instala esta versión **sin esperar al aviso**, borra las cachés `mallas-*`, se desregistra y recarga una vez las pestañas que controlaba; desde ahí todo se carga de la red, como antes del service worker. En las visitas siguientes `js/pwa.js` lo vuelve a registrar, pero se instala y se desregistra solo, sin recargar ni guardar nada.
+4. Cuando el problema esté arreglado, vuelve a `const EMERGENCIA = false;` y publica: el uso sin conexión se restablece en la siguiente visita.
+
+Lo prueba `e2e/pwa.spec.js` («la salida de emergencia…»). Si además se quiere dejar de registrar el service worker para siempre, quita `<script src="js/pwa.js" defer>` de `index.html` (y `js/pwa.js` de `PRECARGA`) pero publica igual el `sw.js` de emergencia, para limpiar a quien ya lo tenía.
 
 ## Enlace para compartir
 
@@ -52,6 +77,8 @@ Pensum oficial IUPSM, plan 2012-1, publicado en PDF: [42](http://www.psm.edu.ve/
 
 ```
 index.html        Estructura de la página; carga los scripts clásicos con defer
+manifest.webmanifest  Manifiesto para instalar la app (nombre, colores, iconos)
+sw.js             Service worker: precarga y caché para el uso sin conexión (VERSION, PRECARGA)
 css/styles.css    Estilos (variables de tema claro/oscuro y @media print)
 js/data.js        Datos: paleta, notas comunes y CAREERS (carreras, semestres, materias, prelaciones)
 js/storage.js     Persistencia del progreso en localStorage (Progreso)
@@ -79,12 +106,13 @@ js/menu.js        Menú de carreras con su avance y botón "Volver al menú"
 js/legend.js      Leyenda de áreas y estados de la carrera abierta
 js/board.js       Tablero de la carrera: columnas, tarjetas y sus eventos, y estado visual de cada tarjeta
 js/record-ui.js   Panel de acciones de la materia fijada (Aprobar, Cursando, Quitar, nota y electiva)
-img/              Imagen para compartir (og.png), favicon (icon.svg) e icono de iOS (apple-touch-icon.png)
+js/pwa.js         Registra sw.js (solo por http/https) y muestra el aviso de versión nueva
+img/              Imagen para compartir (og.png), favicon (icon.svg), icono de iOS (apple-touch-icon.png) e iconos de la app (icon-192.png, icon-512.png, icon-maskable-512.png)
 test/             Pruebas con el runner integrado de Node
 e2e/              Pruebas E2E con Playwright (paquete aparte, no se publica)
 ```
 
-`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. Los demás son scripts clásicos con `defer` (sin módulos, para que funcione desde `file://`) que comparten el ámbito global, y el orden de carga en `index.html` importa: primero la lógica pura y los datos (`data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`); después la interfaz (`dom.js`, `toast.js`, `confirm.js`, `state.js`, `progress-ui.js`, `wires.js`, `plan-ui.js`, `actions.js`, `tracker.js`, `menu.js`, `legend.js`, `board.js`, `record-ui.js`, `io-ui.js`) y al final `nav.js`, que abre la vista inicial. `dom.js` va antes que el resto de la interfaz porque varios archivos usan `$` al cargarse para enganchar sus botones; `state.js` necesita `Registro` (`record.js`). Entre los archivos de la interfaz las llamadas cruzadas (por ejemplo, `board.js` llama a `pin` de `wires.js` y `wires.js` a `renderActs` de `actions.js`) ocurren solo en respuesta a eventos o desde `nav.js`, cuando ya está todo cargado.
+`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. Los demás son scripts clásicos con `defer` (sin módulos, para que funcione desde `file://`) que comparten el ámbito global, y el orden de carga en `index.html` importa: primero la lógica pura y los datos (`data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`); después la interfaz (`dom.js`, `toast.js`, `confirm.js`, `state.js`, `progress-ui.js`, `wires.js`, `plan-ui.js`, `actions.js`, `tracker.js`, `menu.js`, `legend.js`, `board.js`, `record-ui.js`, `io-ui.js`) y al final `nav.js`, que abre la vista inicial, y `pwa.js`, que registra el service worker cuando termina de cargar la página. `dom.js` va antes que el resto de la interfaz porque varios archivos usan `$` al cargarse para enganchar sus botones; `state.js` necesita `Registro` (`record.js`). Entre los archivos de la interfaz las llamadas cruzadas (por ejemplo, `board.js` llama a `pin` de `wires.js` y `wires.js` a `renderActs` de `actions.js`) ocurren solo en respuesta a eventos o desde `nav.js`, cuando ya está todo cargado.
 
 ### Estado compartido de la interfaz
 
@@ -118,6 +146,7 @@ node --test
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
 - `test/share-codec.test.js` prueba `js/share-codec.js`: ida y vuelta con estados al azar, vacíos y completos en las 8 carreras, largo del enlace con un nombre de 40, saneado del nombre (HTML, emoji, controles), que notas y electivas no viajan, y el rechazo de datos dañados, truncados, de versión desconocida o de otra carrera.
+- `test/sw.test.js` comprueba que `sw.js` precarga todo `<script src>` y `<link href>` local de `index.html` y los iconos del manifiesto, que todo lo precargado existe, que está la línea `const VERSION = "dev";` que reemplaza el despliegue, que existe la constante `EMERGENCIA` y que `ci.yml` publica `sw.js` y el manifiesto y despliega solo si pasan los tests.
 - `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento de compartir `c/<datos>` (y que otros restos se ignoran), ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse` (también con los datos de compartir), una ruta por cada carrera real y que el título base coincide con el de `index.html`.
 
 ### Pruebas E2E (navegador real)
@@ -132,7 +161,8 @@ npm test
 
 Cada prueba corre en dos proyectos: `file` abre `index.html` por `file://` y `http` sirve el sitio con `e2e/serve.js` (servidor estático sin dependencias) bajo `/mallas-curriculares-iupsm/`, como GitHub Pages, y solo con lo que publica el workflow. Para correr uno solo: `npx playwright test --project=file`. El puerto por defecto es 4173; se cambia con la variable `E2E_PORT`.
 
-- `e2e/smoke.spec.js` comprueba el cableado: el menú muestra las 8 carreras, abrir Sistemas desde el menú muestra todas sus tarjetas y Atrás vuelve al menú, y el enlace directo `#/sis` abre la carrera; en todas, sin errores de consola, excepciones, peticiones fallidas ni respuestas 404. Las reglas se prueban en `test/`.
+- `e2e/smoke.spec.js` comprueba el cableado: el menú muestra las 8 carreras, abrir Sistemas desde el menú muestra todas sus tarjetas y Atrás vuelve al menú, y el enlace directo `#/sis` abre la carrera; en todas, sin errores de consola, excepciones, peticiones fallidas ni respuestas 404 (esa vigilancia vive en `e2e/vigilancia.js` y la usan todos los specs). Las reglas se prueban en `test/`.
+- `e2e/pwa.spec.js` prueba el uso sin conexión. Por http: con el service worker activo, corta la red (y comprueba que el corte también lo alcanza), recarga y abre carreras; simula un despliegue (`serve.js` cambia la `VERSION` de `sw.js` según la cookie `e2e-sw-version`): aparece el aviso, «Recargar» recarga una sola vez y queda solo la caché nueva; y publica la salida de emergencia (cookie `e2e-sw-emergencia=1`, que pone `EMERGENCIA = true`): recarga una vez y quedan sin service worker ni cachés. Las cookies solo se atienden con `E2E_SW_COOKIES=1`, que pone `playwright.config.js`. Por `file://`: no se llama a `register` y no hay errores. No prueba la espera de 3 s con red lenta ni la caché HTTP de GitHub Pages.
 
 Dependencia: `@playwright/test` 1.65.2 (devDependency de `e2e/`, versión exacta con `package-lock.json`). Es la versión estable más reciente con al menos dos semanas publicada al añadirla (salió el 1 de diciembre de 2026), para no adoptar una recién lanzada sin margen para correcciones.
 
