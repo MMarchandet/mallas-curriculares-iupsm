@@ -174,6 +174,8 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
       S.bar.style.width = (s.uc ? Math.round(s.ucAprobadas / s.uc * 100) : (s.completo ? 100 : 0)) + "%";
       S.btn.classList.toggle("done", s.completo);
       S.btn.textContent = s.completo ? "✕ Desmarcar semestre" : "✓ Aprobar semestre completo";
+      // El nombre accesible dice de qué semestre es (todos los botones tienen el mismo texto visible)
+      S.btn.setAttribute("aria-label", s.completo ? "Desmarcar semestre " + ROMAN[i] : "Aprobar semestre " + ROMAN[i] + " completo");
       s.filas.forEach(f => {
         const b = filas[f.codigo];
         for (const st in TEXTO) b.classList.toggle(st, f.estado === st);

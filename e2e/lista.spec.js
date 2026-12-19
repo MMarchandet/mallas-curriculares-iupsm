@@ -92,10 +92,12 @@ test("desde la lista se aprueba, se cursa, se pone nota y electiva, y el tablero
   await expect(fila(page, datos.primera)).not.toHaveAttribute("aria-controls", "acts");
   await expect(fila(page, datos.primera)).toBeFocused();
 
-  // Semestre completo
-  await semestre(page, 0).locator(".lsembtn").click();
+  // Semestre completo (el botón dice de qué semestre es)
+  await expect(semestre(page, 2).locator(".lsembtn")).toHaveAttribute("aria-label", "Aprobar semestre III completo");
+  await page.getByRole("button", { name: "Aprobar semestre I completo" }).click();
   for (const c of datos.sem1) await expect(fila(page, c)).toHaveClass(/aprobada/);
   await expect(semestre(page, 0).locator(".lsembtn")).toHaveText(/Desmarcar semestre/);
+  await expect(semestre(page, 0).locator(".lsembtn")).toHaveAttribute("aria-label", "Desmarcar semestre I");
   await expect(semestre(page, 0).locator(".lcnt")).toContainText(`${datos.sem1.length}/${datos.sem1.length} aprobadas`);
 
   // Cursando: la materia del semestre II queda disponible y se marca en curso
