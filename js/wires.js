@@ -9,6 +9,15 @@ function reiniciarResaltado(){
   paths = [];
 }
 
+// Curva de flecha desde el borde derecho de la tarjeta r1 hasta el izquierdo de r2 (rectángulos de
+// getBoundingClientRect), en coordenadas del tablero bb. Devuelve el trazo `d` y los extremos que usa la punta.
+function curva(r1, r2, bb){
+  const x1 = r1.right - bb.left, y1 = r1.top - bb.top + r1.height/2;
+  const x2 = r2.left - bb.left,  y2 = r2.top - bb.top + r2.height/2;
+  const dx = Math.max(24, Math.min(60, (x2-x1)/2));
+  return {x1, x2, y2, d: `M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2-4} ${y2}`};
+}
+
 function drawWires(){
   const board = $("board"), svg = $("wires");
   if (!board || $("app").style.display === "none") return;
@@ -29,10 +38,7 @@ function drawWires(){
       p.classList.add("co");
       if (r2.left - r1.right >= 20){
         // Correquisito de un semestre anterior: curva punteada con punta
-        const x1 = r1.right - bb.left, y1 = r1.top - bb.top + r1.height/2;
-        const x2 = r2.left - bb.left,  y2 = r2.top - bb.top + r2.height/2;
-        const dx = Math.max(24, Math.min(60, (x2-x1)/2));
-        p.setAttribute("d", `M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2-4} ${y2}`);
+        p.setAttribute("d", curva(r1, r2, bb).d);
       } else {
         // Mismo semestre: arco punteado por el borde derecho que une ambas tarjetas
         const x = Math.max(r1.right, r2.right) - bb.left;
@@ -48,12 +54,10 @@ function drawWires(){
     data.p.forEach(pc => {
       const src = byCode[pc]; if (!src) return;
       const r1 = src.el.getBoundingClientRect(), r2 = el.getBoundingClientRect();
-      const x1 = r1.right - bb.left, y1 = r1.top - bb.top + r1.height/2;
-      const x2 = r2.left - bb.left,  y2 = r2.top - bb.top + r2.height/2;
+      const {x1, x2, y2, d} = curva(r1, r2, bb);
       if (x2 - x1 < 20) return;
-      const dx = Math.max(24, Math.min(60, (x2-x1)/2));
       const p = document.createElementNS(NS,"path");
-      p.setAttribute("d", `M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2-4} ${y2}`);
+      p.setAttribute("d", d);
       setArea(p, main);
       p.classList.add("themed");
       p.dataset.from = pc; p.dataset.to = code;
