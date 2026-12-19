@@ -15,9 +15,9 @@ sis: {
  title:"Ingeniería de Sistemas", plan:"Plan de estudios 2012-1 (código 47)", pref:"47", color:"pink", total:189,
  areas:{ bas:["Ciencias básicas (matemática y física)","teal"], prog:["Lógica y programación","green"], sis:["Ingeniería de sistemas","pink"], hard:["Computación y hardware","orange"], ger:["Formación gerencial","blue"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
  notes:[
-  "<b>4700006</b> Taller de inducción al servicio comunitario: a partir de la décima semana del sexto semestre (sin UC).",
-  "Metodología de la Investigación II exige además 97 UC aprobadas; Ética y Deontología Profesional exige 155 UC aprobadas.",
-  "La pasantía dura veinte (20) horas semanales y exige el noveno semestre aprobado."
+  "<b>4700006</b> Taller de inducción al servicio comunitario: a partir de la décima semana del sexto semestre; no otorga UC y exige 97 UC aprobadas.",
+  "Metodología de la Investigación II exige además 97 UC aprobadas; Ética y Deontología Profesional y el Proyecto de investigación exigen 155 UC aprobadas.",
+  "La pasantía dura veinte (20) horas semanales y exige el noveno semestre aprobado y 175 UC."
  ],
  sem:[
  [
