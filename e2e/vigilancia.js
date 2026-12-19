@@ -1,16 +1,23 @@
-// Fixture compartida de las pruebas E2E: vigila cada prueba y falla si hubo errores de consola,
-// excepciones sin capturar, peticiones fallidas o respuestas 4xx/5xx.
-// Es automática: basta con importar `test` y `expect` de aquí en lugar de @playwright/test.
+// `test` con vigilancia automática de cada prueba: errores de consola, excepciones sin capturar,
+// peticiones fallidas y respuestas 4xx/5xx. Todas las pruebas terminan comprobando que no hubo ninguno.
+// Una prueba que provoca un fallo a propósito lo excluye con test.use({ urlEsperadaQueFalla: /patrón/ }).
 "use strict";
 const { test: base, expect } = require("@playwright/test");
 
 const test = base.extend({
-  vigilancia: [async ({ page }, use) => {
+  urlEsperadaQueFalla: [null, { option: true }],
+  vigilancia: [async ({ page, urlEsperadaQueFalla }, use) => {
     const problemas = [];
-    page.on("console", msg => { if (msg.type() === "error") problemas.push(`consola: ${msg.text()}`); });
+    const esperada = url => !!urlEsperadaQueFalla && urlEsperadaQueFalla.test(url);
+    page.on("console", msg => {
+      // "Failed to load resource" lleva la URL del recurso en location()
+      if (msg.type() === "error" && !esperada(msg.location().url)) problemas.push(`consola: ${msg.text()} (${msg.location().url})`);
+    });
     page.on("pageerror", err => problemas.push(`excepción: ${err.message}`));
-    page.on("requestfailed", req => problemas.push(`petición fallida: ${req.url()} (${req.failure()?.errorText})`));
-    page.on("response", res => { if (res.status() >= 400) problemas.push(`HTTP ${res.status()}: ${res.url()}`); });
+    page.on("requestfailed", req => {
+      if (!esperada(req.url())) problemas.push(`petición fallida: ${req.url()} (${req.failure()?.errorText})`);
+    });
+    page.on("response", res => { if (res.status() >= 400 && !esperada(res.url())) problemas.push(`HTTP ${res.status()}: ${res.url()}`); });
     await use(problemas);
     expect(problemas, "la página no debe registrar errores ni peticiones fallidas").toEqual([]);
   }, { auto: true }],

@@ -31,6 +31,8 @@ module.exports = defineConfig({
   webServer: {
     command: `node serve.js ${PUERTO}`,
     cwd: __dirname,
+    // Permite simular una versión nueva de sw.js o su salida de emergencia con cookies (ver serve.js y pwa.spec.js)
+    env: { E2E_SW_COOKIES: "1" },
     url: URL_HTTP,
     // Nunca se reutiliza un servidor ajeno: en ese puerto podría estar sirviendo otra copia del repo
     reuseExistingServer: false,

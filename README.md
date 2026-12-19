@@ -21,13 +21,57 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - Exportar e importar el progreso en un archivo JSON (botones en el menú principal), útil para respaldarlo o pasarlo a otro navegador. Se exporta la versión 2: `{"version": 2, "carreras": {"<id>": {"aprobadas": [...], "cursando": [...], "notas": {...}, "electivas": {...}}}}`. Se sigue aceptando la versión 1 (`{"version": 1, "carreras": {"<id>": ["<código>", ...]}}`): reemplaza las aprobadas y conserva las materias en curso, notas y electivas guardadas que sigan siendo válidas, avisando de las que no. Al importar se valida la estructura y se descartan, avisando cuántas y por qué, las materias con códigos inexistentes o repetidos, de tipo inválido, o que incumplan prelaciones, correquisitos o UC exigidas, y las materias en curso, notas o electivas inválidas. Si ya hay progreso en alguna carrera del archivo, se pide confirmación antes de sobrescribirlo; las carreras que el archivo no incluye no se tocan.
 - Un aviso de ayuda, mostrado una sola vez (se recuerda en `localStorage`), explica cómo ver prelaciones, aprobar materias y usar el teclado.
 - Modo claro y oscuro: sigue la preferencia del sistema (`prefers-color-scheme`) y el botón de la esquina superior derecha la sobrescribe; la elección se recuerda en `localStorage` (clave `iupsm-tema`). Todos los colores son variables CSS; los de área salen de `PAL` en `js/data.js` y se aclaran/oscurecen en CSS, así que añadir un color a `PAL` no requiere tocar el tema. El contraste de texto es de al menos 4.5:1 en ambos modos (incluidas las materias aprobadas y bloqueadas). Requiere un navegador con `light-dark()` y `color-mix()` (Chrome/Edge 123+, Firefox 120+, Safari 17.5+); en uno anterior la malla no se ve bien.
-- Enlace propio por carrera: el menú es `#/` y cada carrera `#/<id>` (por ejemplo [`#/civ`](https://mmarchandet.github.io/mallas-curriculares-iupsm/#/civ); los ids son las claves de `CAREERS` en `js/data.js`: `sis`, `arq`, `civ`, `ele`, `eln`, `ind`, `mnt`, `dsi`). Abrir una carrera o pulsar "Volver al menú" cambia el hash, así que los botones Atrás y Adelante del navegador alternan entre el menú y las carreras, y al recargar se queda en la misma carrera. El título de la pestaña cambia con la carrera. Un id inexistente muestra el menú y deja la dirección en `#/`. El segmento `#/<id>/c/<datos>` queda reservado para compartir el progreso en el futuro; hoy se ignora.
+- Enlace propio por carrera: el menú es `#/` y cada carrera `#/<id>` (por ejemplo [`#/civ`](https://mmarchandet.github.io/mallas-curriculares-iupsm/#/civ); los ids son las claves de `CAREERS` en `js/data.js`: `sis`, `arq`, `civ`, `ele`, `eln`, `ind`, `mnt`, `dsi`). Abrir una carrera o pulsar "Volver al menú" cambia el hash, así que los botones Atrás y Adelante del navegador alternan entre el menú y las carreras, y al recargar se queda en la misma carrera. El título de la pestaña cambia con la carrera. Un id inexistente muestra el menú y deja la dirección en `#/`. El segmento `#/<id>/c/<datos>` es el enlace para compartir el progreso (ver [Enlace para compartir](#enlace-para-compartir)); `js/router.js` lo reconoce, pero la interfaz todavía no lo abre ni lo genera, así que hoy esa dirección muestra la carrera sin aplicar los datos.
 - Vista previa al compartir el enlace (Open Graph y tarjeta grande de Twitter/X con `img/og.png`, 1200×630), favicon (`img/icon.svg`, y `img/apple-touch-icon.png` de 180×180 para iOS) y color de la barra del navegador (`theme-color`, claro y oscuro). Las URL de `og:image` y `og:url` en `index.html` son absolutas al sitio de GitHub Pages; si cambia la dirección del sitio hay que actualizarlas.
+- Uso sin conexión: publicado (por http/https) se puede instalar como aplicación y, tras la primera visita, abre sin internet con lo último que descargó. Avisa con «Hay una versión nueva · Recargar» cuando se publica una versión. Ver [Uso sin conexión](#uso-sin-conexión).
 - Impresión o PDF (Ctrl+P): hoja A4 horizontal con el tablero de la carrera completo en una página, leyenda y colores conservados, siempre en tema claro y sin botones ni controles; las tarjetas no se cortan entre páginas y las notas pasan a la hoja siguiente. Activa «Gráficos de fondo» si tu navegador no lo hace solo.
 
 ## Uso
 
-Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`, incluidos los enlaces `index.html#/civ`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions); publica `index.html`, `css/`, `js/` e `img/`.
+Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`, incluidos los enlaces `index.html#/civ`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions); publica `index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/` e `img/`, y al preparar el sitio cambia la `VERSION` de `sw.js` por el SHA del commit.
+
+## Uso sin conexión
+
+Solo funciona en el sitio publicado (http o https). Por `file://` no hay service worker: `js/pwa.js` no hace nada y la app funciona igual que antes, con red o sin ella, porque todo está en el disco.
+
+- `manifest.webmanifest` permite instalarla («Agregar a la pantalla de inicio» o «Instalar aplicación»): se abre en `./` (la raíz del sitio, también bajo `/mallas-curriculares-iupsm/`), en su propia ventana, sin la barra del navegador (`standalone`), con los iconos `img/icon-192.png`, `img/icon-512.png` e `img/icon-maskable-512.png` (fondo completo, para las máscaras de Android), generados desde `img/icon.svg`.
+- `sw.js` (service worker, en la raíz para que su alcance sea todo el sitio) guarda una copia en la caché `mallas-iupsm-<VERSION>`. Al instalarse precarga `index.html`, el manifiesto, `css/styles.css`, todos los `js/` que carga la página y los iconos (`PRECARGA`; `img/og.png` no, porque solo la usan las redes sociales). `test/sw.test.js` falla si `index.html` o el manifiesto piden algo que no está en la lista o si la lista nombra un archivo que no existe: **al añadir un script, una hoja de estilos o un icono hay que sumarlo a `PRECARGA`**.
+- Estrategia de caché: la página ejecuta siempre **una sola versión**, la del service worker activo, nunca archivos de dos despliegues mezclados (por ejemplo, el HTML nuevo con un script viejo que llegó tarde por una red lenta).
+  - Todo lo precargado (y la navegación a la raíz o a `index.html`): **caché primero**, desde la caché de la versión activa, con o sin conexión. Esas copias no se reescriben nunca: solo cambian con una versión nueva.
+  - Lo demás del mismo origen y dentro del alcance (por ejemplo `img/og.png`): red, con respaldo a una copia guardada en la caché de la versión activa.
+  - La primera visita, todavía sin service worker, se carga de la red.
+  - Nada de esto toma copias de la caché HTTP del navegador (GitHub Pages la fija en 10 minutos): la precarga pide cada archivo con `cache: "reload"`, la búsqueda de versiones nuevas usa `updateViaCache: "none"` y las navegaciones no precargadas revalidan con `cache: "no-cache"`.
+  - Peticiones de otros orígenes, fuera del alcance o que no son GET: no se interceptan.
+- Versiones: el despliegue reemplaza `const VERSION = "dev";` por el SHA del commit, así que cada publicación estrena caché. La versión nueva se descarga entera en segundo plano, en su propia caché, y no toma el control mientras la página está abierta: aparece el aviso «Hay una versión nueva · Recargar» y, al pulsar el botón, se activa y la página se recarga una vez, ya entera con la versión nueva. Si en 2 s la versión nueva no toma el control (por ejemplo, porque la reemplazó otra más nueva), la página se recarga igual. «Más tarde» cierra el aviso hasta la próxima carga o hasta que llegue una versión todavía más nueva; si otro aviso lo tapa, vuelve a aparecer cuando ese se cierra. Si no se pulsa «Recargar», el cambio ocurre al cerrar todas las pestañas de la app y volver a abrirla. Mientras tanto se sigue usando la versión anterior completa. Al activarse borra las cachés `mallas-iupsm-*` anteriores (solo esas: el origen `usuario.github.io` lo comparten otros sitios del mismo usuario). Lo guardado en `localStorage` no se toca.
+- Limitación, caché incompleta: si el navegador borra parte de la caché activa (por falta de espacio, o la persona limpia los datos del sitio a medias), lo que falte se pide a la red sin guardarlo, para no mezclar versiones. Con conexión la app funciona igual; sin conexión, lo que falte falla hasta que se instale la próxima versión, que vuelve a precargarlo todo. Si se borra la caché completa pasa lo mismo con todo: con conexión carga de la red y sin conexión no abre hasta la próxima versión (o hasta borrar también el service worker, que se vuelve a instalar en la siguiente visita).
+- En el equipo, `node e2e/serve.js` sirve el sitio por http con `VERSION` `dev`; como la `VERSION` no cambia, con el service worker ya instalado los cambios en los archivos no se ven aunque recargues: recarga con Ctrl+Mayús+R (salta el service worker) o marca «Update on reload» o «Bypass for network» en DevTools > Application > Service workers.
+
+### Salida de emergencia
+
+Si una versión publicada deja la app rota para quien ya la tiene instalada (por ejemplo, responde siempre con archivos viejos), se publica un `sw.js` que se desregistra:
+
+1. En `sw.js`, cambia `const EMERGENCIA = false;` por `const EMERGENCIA = true;` (no toques nada más; las pruebas siguen pasando y el despliegue sale como siempre).
+2. Haz commit en `main` y push. El workflow publica el sitio en un par de minutos.
+3. El navegador vuelve a pedir `sw.js`, sin usar la caché HTTP, cada vez que se abre o recarga la página. Al ver el cambio instala esta versión **sin esperar al aviso**, borra las cachés `mallas-iupsm-*`, se desregistra y recarga una vez las pestañas que controlaba; desde ahí todo se carga de la red, como antes del service worker. En las visitas siguientes `js/pwa.js` lo vuelve a registrar, pero se instala y se desregistra solo, sin recargar ni guardar nada.
+4. Cuando el problema esté arreglado, vuelve a `const EMERGENCIA = false;` y publica: el uso sin conexión se restablece en la siguiente visita.
+
+Lo prueba `e2e/pwa.spec.js` («la salida de emergencia…»). Si además se quiere dejar de registrar el service worker para siempre, quita `<script src="js/pwa.js" defer>` de `index.html` (y `js/pwa.js` de `PRECARGA`) pero publica igual el `sw.js` de emergencia, para limpiar a quien ya lo tenía.
+
+## Enlace para compartir
+
+`js/share-codec.js` (`Compartir`) arma y lee los `<datos>` de `#/<id>/c/<datos>`: el estado de cada materia y un nombre opcional. Es lógica pura; la interfaz todavía no lo usa. **Nunca lleva notas, índice académico ni nombres de electivas.**
+
+Formato (versión 1): `1<estados>[.<nombre>]`, solo con los caracteres `A-Z a-z 0-9 - _ .`, que no se escapan en el hash.
+
+- `1`: versión del formato. Una versión desconocida se rechaza.
+- `<estados>`: base64url sin relleno de 2 bytes de huella de la carrera (FNV-1a de sus códigos en el orden de la malla, plegado a 16 bits) seguidos de 2 bits por materia en ese mismo orden (semestre a semestre, del bit más alto al más bajo de cada byte): `00` pendiente, `01` cursando, `10` aprobada; `11` no se usa y los bits sobrantes del último byte van en `0`. La huella hace que un enlace de otra carrera, o de una malla que cambió de materias u orden, se rechace en vez de marcar materias equivocadas.
+- `.<nombre>` (opcional): base64url sin relleno del nombre en UTF-8, de hasta 40 caracteres (unidades UTF-16, como `String.length`). Se sanea al armar y al leer: se quitan los caracteres de control, las marcas de dirección de texto, los sustitutos sueltos y `<` `>`, y se unen los espacios. Debe mostrarse con `textContent`.
+
+Ejemplo, Ingeniería Civil con el primer semestre aprobado, Matemáticas II y Álgebra lineal en curso, a nombre de «Ana Pérez»: `#/civ/c/1rCqqqlAAAAAAAAAAAAAAAAAAAA.QW5hIFDDqXJleg`.
+
+Largo del enlace (`#/<id>/c/<datos>`, sin la dirección del sitio): de 31 a 36 caracteres sin nombre y como máximo 197 con un nombre de 40 en el peor caso (40 caracteres de 3 bytes en UTF-8, como `中`; con letras ASCII son 91 y con `ñ` o emoji, 144).
+
+`Compartir.decodificar(carrera, texto)` valida versión, caracteres, longitud, huella, estados y nombre; ante cualquier error devuelve `{ok: false, motivo, error}` (con el texto para el usuario de la tabla `Compartir.ERRORES`) y nunca datos a medias. Si el texto es válido, lo leído pasa por la misma depuración que lo guardado en el navegador (`Rules.cleanPassed` y `Registro.validarExtra`) y devuelve `{ok: true, aprobadas, cursando, nombre, descartes}`, donde `descartes` lista lo que se quitó y por qué. `Compartir.codificar(carrera, {aprobadas, cursando}, nombre)` rechaza códigos que no son de la carrera y nombres de más de 40 caracteres.
 
 ## Fuente de los datos
 
@@ -37,6 +81,8 @@ Pensum oficial IUPSM, plan 2012-1, publicado en PDF: [42](http://www.psm.edu.ve/
 
 ```
 index.html        Estructura de la página; carga los scripts clásicos con defer
+manifest.webmanifest  Manifiesto para instalar la app (nombre, colores, iconos)
+sw.js             Service worker: precarga y caché para el uso sin conexión (VERSION, PRECARGA)
 css/styles.css    Estilos (variables de tema claro/oscuro y @media print)
 js/data.js        Datos: paleta, notas comunes y CAREERS (carreras, semestres, materias, prelaciones)
 js/storage.js     Persistencia del progreso en localStorage (Progreso)
@@ -47,7 +93,8 @@ js/io-ui.js       Botones y flujo de exportar/importar (descarga, lectura del ar
 js/onboarding.js  Aviso de ayuda de la primera visita
 js/search.js      Búsqueda de materias (normalizar y coincide son puras; el resto cablea el DOM)
 js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (Plan)
-js/router.js      Lógica pura sin DOM: rutas con hash #/<id> (parse, resolve, format, title) (Router)
+js/share-codec.js Lógica pura sin DOM: datos del enlace para compartir el progreso (Compartir)
+js/router.js      Lógica pura sin DOM: rutas con hash #/<id> y #/<id>/c/<datos> (parse, resolve, format, title) (Router)
 js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
 js/nav.js         Navegación: cambia entre menú y carrera según el hash, Atrás/Adelante y título de la pestaña
 js/dom.js         Utilidades del DOM: $, esc (escapar HTML) y setArea (colores de área)
@@ -66,13 +113,14 @@ js/board.js       Tablero de la carrera: columnas, tarjetas y sus eventos, y est
 js/record-ui.js   Panel de acciones de la materia fijada (Aprobar, Cursando, Quitar, nota y electiva)
 js/list-view.js   Vista de lista: elegir, modelo y partesPrelacion (también la usa el tablero) son puros (Vista); ListaVista pinta el acordeón de semestres y sus filas
 js/view-switch.js Interruptor tablero/lista: preferencia guardada, ancho de la ventana e impresión
-img/              Imagen para compartir (og.png), favicon (icon.svg) e icono de iOS (apple-touch-icon.png)
+js/pwa.js         Registra sw.js (solo por http/https) y muestra el aviso de versión nueva
+img/              Imagen para compartir (og.png), favicon (icon.svg), icono de iOS (apple-touch-icon.png) e iconos de la app (icon-192.png, icon-512.png, icon-maskable-512.png)
 test/             Pruebas con el runner integrado de Node
 test-helpers/     Ayudantes de las pruebas (careers.js carga los datos reales de js/data.js); fuera de test/ para que node --test no los ejecute como pruebas
 e2e/              Pruebas E2E con Playwright (paquete aparte, no se publica)
 ```
 
-`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. Los demás son scripts clásicos con `defer` (sin módulos, para que funcione desde `file://`) que comparten el ámbito global, y el orden de carga en `index.html` importa: primero la lógica pura y los datos (`data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`); después la interfaz (`dom.js`, `toast.js`, `confirm.js`, `state.js`, `progress-ui.js`, `wires.js`, `selection.js`, `plan-ui.js`, `actions.js`, `tracker.js`, `menu.js`, `legend.js`, `board.js`, `record-ui.js`, `list-view.js`, `view-switch.js`, `io-ui.js`) y al final `nav.js`, que abre la vista inicial. `dom.js` va antes que el resto de la interfaz porque varios archivos usan `$` al cargarse para enganchar sus botones; `state.js` necesita `Registro` (`record.js`). Entre los archivos de la interfaz las llamadas cruzadas (por ejemplo, `board.js` llama a `pin` de `selection.js` y `selection.js` a `renderActs` de `actions.js`) ocurren solo en respuesta a eventos o desde `nav.js`, cuando ya está todo cargado.
+`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. Los demás son scripts clásicos con `defer` (sin módulos, para que funcione desde `file://`) que comparten el ámbito global, y el orden de carga en `index.html` importa: primero la lógica pura y los datos (`data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`); después la interfaz (`dom.js`, `toast.js`, `confirm.js`, `state.js`, `progress-ui.js`, `wires.js`, `selection.js`, `plan-ui.js`, `actions.js`, `tracker.js`, `menu.js`, `legend.js`, `board.js`, `record-ui.js`, `list-view.js`, `view-switch.js`, `io-ui.js`) y al final `nav.js`, que abre la vista inicial, y `pwa.js`, que registra el service worker cuando termina de cargar la página. `dom.js` va antes que el resto de la interfaz porque varios archivos usan `$` al cargarse para enganchar sus botones; `state.js` necesita `Registro` (`record.js`). Entre los archivos de la interfaz las llamadas cruzadas (por ejemplo, `board.js` llama a `pin` de `selection.js` y `selection.js` a `renderActs` de `actions.js`) ocurren solo en respuesta a eventos o desde `nav.js`, cuando ya está todo cargado.
 
 ### Estado compartido de la interfaz
 
@@ -106,7 +154,9 @@ node --test
 - `test/list-view.test.js` prueba la parte pura de `js/list-view.js`: la elección de vista por ancho y preferencia (incluidas preferencias no válidas) las partes de la prelación que comparten tablero y lista (S/P, texto extra, correquisitos y nota `nt`) y el modelo de filas por semestre (estados, nota, electiva, totales, que no modifica lo que recibe y que las disponibles coinciden con `Rules.availableNow` en las carreras reales).
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
-- `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento reservado, ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse`, una ruta por cada carrera real y que el título base coincide con el de `index.html`.
+- `test/share-codec.test.js` prueba `js/share-codec.js`: ida y vuelta con estados al azar, vacíos y completos en las 8 carreras, largo del enlace con un nombre de 40, saneado del nombre (HTML, emoji, controles), que notas y electivas no viajan, y el rechazo de datos dañados, truncados, de versión desconocida o de otra carrera.
+- `test/sw.test.js` comprueba que `sw.js` precarga todo `<script src>` y `<link href>` local de `index.html` y los iconos del manifiesto, que todo lo precargado existe, que está la línea `const VERSION = "dev";` que reemplaza el despliegue, que existe la constante `EMERGENCIA` y que `ci.yml` publica `sw.js` y el manifiesto y despliega solo si pasan los tests.
+- `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento de compartir `c/<datos>` (y que otros restos se ignoran), ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse` (también con los datos de compartir), una ruta por cada carrera real y que el título base coincide con el de `index.html`.
 
 ### Pruebas E2E (navegador real)
 
@@ -122,6 +172,7 @@ Cada prueba corre en dos proyectos: `file` abre `index.html` por `file://` y `ht
 
 - `e2e/smoke.spec.js` comprueba el cableado: el menú muestra las 8 carreras, abrir Sistemas desde el menú muestra todas sus tarjetas y Atrás vuelve al menú, y el enlace directo `#/sis` abre la carrera; en todas, sin errores de consola, excepciones, peticiones fallidas ni respuestas 404. Las reglas se prueban en `test/`.
 - `e2e/lista.spec.js` usa un teléfono de 390×844: la lista se abre sola, sin tablero, sin flechas y sin scroll horizontal; desde las filas se aprueba, se cursa, se pone nota y nombre de electiva y se aprueba un semestre completo, con la marca de disponible y de bloqueada, y al pasar al tablero cada tarjeta tiene el mismo estado que su fila; la búsqueda filtra las filas, abre sus semestres y Enter lleva a la primera coincidencia de la malla; la vista sigue el ancho mientras no se elija y la elegida se mantiene al cambiar el tamaño y al recargar.
+- `e2e/pwa.spec.js` prueba el uso sin conexión. Por http: con el service worker activo, corta la red (y comprueba que el corte también lo alcanza), recarga y abre carreras; simula un despliegue (`serve.js` cambia la `VERSION` de `sw.js` según la cookie `e2e-sw-version`): aparece el aviso (que vuelve si otro aviso lo tapa y no vuelve tras «Más tarde»), «Recargar» recarga una sola vez y queda solo la caché nueva; con red lenta tras un despliegue (cookie `e2e-lento=toast`, que retrasa `js/toast.js` 4,5 s; `serve.js` marca el HTML y cada script con su versión) comprueba que la página ejecuta una sola versión antes y después de «Recargar», con y sin conexión; y publica la salida de emergencia (cookie `e2e-sw-emergencia=1`, que pone `EMERGENCIA = true`): recarga una vez y quedan sin service worker ni cachés. Las cookies solo se atienden con `E2E_SW_COOKIES=1`, que pone `playwright.config.js`. Por `file://`: no se llama a `register` y no hay errores. No prueba la caché HTTP de GitHub Pages.
 - `e2e/vigilancia.js` es la fixture que comparten los specs: hace fallar cualquier prueba con errores de consola, excepciones, peticiones fallidas o respuestas 4xx/5xx.
 
 Dependencia: `@playwright/test` 1.65.2 (devDependency de `e2e/`, versión exacta con `package-lock.json`). Es la versión estable más reciente con al menos dos semanas publicada al añadirla (salió el 1 de diciembre de 2026), para no adoptar una recién lanzada sin margen para correcciones.

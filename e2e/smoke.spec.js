@@ -2,7 +2,7 @@
 // Solo comprueba el cableado (scripts que cargan, menú, rutas con hash, historial).
 // No prueba reglas de prelación, UC, notas ni importación: eso lo cubren los tests unitarios de test/.
 "use strict";
-// Vigilancia de errores automática en cada prueba (ver vigilancia.js)
+// Cada prueba termina comprobando que no hubo errores ni peticiones fallidas (ver vigilancia.js).
 const { test, expect } = require("./vigilancia.js");
 
 test("el menú muestra las 8 carreras", async ({ page }) => {
