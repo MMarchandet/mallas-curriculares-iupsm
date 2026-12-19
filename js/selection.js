@@ -21,6 +21,7 @@ function setFocus(code){
     byCode[c].el.setAttribute("aria-pressed", String(c === pinned));
   }
   marcarFlechas(code);
+  ListaVista.marcarFijada(pinned);
 }
 function clearFocus(){
   document.body.classList.remove("focus");
@@ -29,6 +30,7 @@ function clearFocus(){
     byCode[c].el.setAttribute("aria-pressed", "false");
   }
   marcarFlechas(null);
+  ListaVista.marcarFijada(null);
 }
 // Fijar una materia resalta sus relaciones y muestra su panel de acciones (lo pinta renderActs de js/actions.js con js/record-ui.js)
 function pin(code){

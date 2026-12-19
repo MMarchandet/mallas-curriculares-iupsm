@@ -90,6 +90,7 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
     b.type = "button";
     b.className = "lmain themed";
     b.dataset.code = cu.c;
+    b.setAttribute("aria-expanded", "false");
     setArea(b, A);
     b.innerHTML =
       `<span class="lnom">${esc(cu.n)}</span>` +
@@ -185,5 +186,15 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
     }
   }
 
-  return {visible, ancla, refrescar, marcarCritica};
+  // Marca la fila de la materia fijada como desplegada y unida al panel de acciones (#acts, js/record-ui.js);
+  // con null ninguna. La llama js/selection.js al fijar y al desfijar.
+  function marcarFijada(code){
+    for (const c in filas){
+      filas[c].setAttribute("aria-expanded", String(c === code));
+      if (c === code) filas[c].setAttribute("aria-controls", "acts");
+      else filas[c].removeAttribute("aria-controls");
+    }
+  }
+
+  return {visible, ancla, refrescar, marcarCritica, marcarFijada};
 })();

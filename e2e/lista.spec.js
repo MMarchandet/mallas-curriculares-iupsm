@@ -66,8 +66,11 @@ test("desde la lista se aprueba, se cursa, se pone nota y electiva, y el tablero
   });
 
   // Aprobar una materia y ponerle nota desde su panel
+  await expect(fila(page, datos.primera)).toHaveAttribute("aria-expanded", "false");
   await fila(page, datos.primera).click();
   await expect(page.locator("#acts")).toBeVisible();
+  await expect(fila(page, datos.primera)).toHaveAttribute("aria-expanded", "true");
+  await expect(fila(page, datos.primera)).toHaveAttribute("aria-controls", "acts");
   await page.locator('#acts [data-st="aprobada"]').click();
   await expect(fila(page, datos.primera)).toHaveClass(/aprobada/);
   await expect(fila(page, datos.primera).locator(".lest")).toHaveText(/Aprobada/);
@@ -75,6 +78,12 @@ test("desde la lista se aprueba, se cursa, se pone nota y electiva, y el tablero
   await page.locator("#acts form[data-f=nota] button").click();
   await expect(fila(page, datos.primera).locator(".lnota")).toHaveText("Nota 15");
   await expect(page.locator("#tIdx")).toHaveText("15.00");
+  // Escape cierra el panel y la fila deja de estar desplegada
+  await page.locator("#actNota").press("Escape");
+  await expect(page.locator("#acts")).toHaveCount(0);
+  await expect(fila(page, datos.primera)).toHaveAttribute("aria-expanded", "false");
+  await expect(fila(page, datos.primera)).not.toHaveAttribute("aria-controls", "acts");
+  await expect(fila(page, datos.primera)).toBeFocused();
 
   // Semestre completo
   await semestre(page, 0).locator(".lsembtn").click();
