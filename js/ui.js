@@ -1,7 +1,3 @@
-const $ = id => document.getElementById(id);
-// Escapa texto para insertarlo en HTML (todo dato interpolado en innerHTML pasa por aquí)
-const ESC_MAP = {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"};
-const esc = v => String(v).replace(/[&<>"']/g, ch => ESC_MAP[ch]);
 let current = null, byCode = {}, idx = {byCode:{}, dependents:{}}, paths = [], pinned = null, passed = new Set(), semCols = [];
 // Materias en curso, notas y nombres de electivas de la carrera abierta (ver js/record.js)
 let extra = Registro.vacio();
@@ -42,12 +38,6 @@ function cargarExtra(k, errorPassed, depuradas){
 function careerStats(k){ return Rules.stats(CAREERS[k], loadPassed(k)); }
 // Atajo de las reglas puras sobre el estado actual
 const canPass = code => Rules.canPass(idx, passed, code);
-
-// Los colores de área (js/data.js) se pasan como variables; css/styles.css los adapta al tema claro u oscuro
-function setArea(el, col){
-  el.style.setProperty("--ml", col.m);
-  el.style.setProperty("--tl", col.t);
-}
 
 // ---------- Menu ----------
 const ICONS = {
