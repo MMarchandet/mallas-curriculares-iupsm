@@ -4,7 +4,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const Router = require('../js/router.js');
 
 const CAREERS = { civ: { title: 'Ingeniería Civil' }, sis: { title: 'Ingeniería de Sistemas' } };
@@ -56,8 +55,7 @@ test('title distingue el menú de una carrera', () => {
 });
 
 test('todas las carreras reales tienen ruta propia', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  const reales = vm.runInNewContext(src + '\nCAREERS');
+  const reales = require('../test-helpers/careers.js').CAREERS;
   for (const k in reales) assert.equal(Router.resolve(Router.format(k), reales), k);
 });
 

@@ -2,8 +2,6 @@
 // Pruebas de la lógica pura de js/rules.js. Uso: node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const Rules = require('../js/rules.js');
 
 // Malla mínima: A(2 UC) -> B(3 UC) -> C(3 UC); D sin prelación; E exige 5 UC; F depende de A y D.
@@ -124,8 +122,7 @@ test('stats cuenta UC y materias aprobadas', () => {
 });
 
 test('con datos reales (Sistemas): aprobar semestre a semestre completa la carrera', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  const { CAREERS } = new Function(src + '\nreturn {CAREERS};')();
+  const { CAREERS } = require('../test-helpers/careers.js');
   const C = CAREERS.sis;
   const idx = Rules.buildIndex(C);
   const passed = new Set();

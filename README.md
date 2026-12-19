@@ -68,6 +68,7 @@ js/list-view.js   Vista de lista: elegir, modelo y partesPrelacion (también la 
 js/view-switch.js Interruptor tablero/lista: preferencia guardada, ancho de la ventana e impresión
 img/              Imagen para compartir (og.png), favicon (icon.svg) e icono de iOS (apple-touch-icon.png)
 test/             Pruebas con el runner integrado de Node
+test-helpers/     Ayudantes de las pruebas (careers.js carga los datos reales de js/data.js); fuera de test/ para que node --test no los ejecute como pruebas
 e2e/              Pruebas E2E con Playwright (paquete aparte, no se publica)
 ```
 

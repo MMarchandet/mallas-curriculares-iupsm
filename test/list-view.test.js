@@ -5,8 +5,6 @@ const assert = require('node:assert/strict');
 const Rules = require('../js/rules.js');
 const Reg = require('../js/record.js');
 const Vista = require('../js/list-view.js');
-const fs = require('node:fs');
-const path = require('node:path');
 
 const m = (c, uc, p = [], extra = {}) => Object.assign({ c, n: 'Materia ' + c, uc, ht: 2, hp: 1, hl: 0, p }, extra);
 // A -> B ; D libre ; X correquisito de Y (X exige A) ; E exige 5 UC ; L electiva ; S de 0 UC.
@@ -115,8 +113,7 @@ test('modelo: no modifica el estado que recibe', () => {
 });
 
 test('modelo: coincide con Rules.availableNow en todas las carreras reales', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  const { CAREERS } = new Function(src + '\nreturn {CAREERS};')();
+  const { CAREERS } = require('../test-helpers/careers.js');
   for (const k in CAREERS) {
     const C = CAREERS[k], ix = Rules.buildIndex(C);
     const passed = new Set(C.sem[0].map(cu => cu.c));

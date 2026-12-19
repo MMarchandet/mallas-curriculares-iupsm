@@ -96,9 +96,7 @@ test('los motivos quedan registrados por cada descarte', () => {
 });
 
 test('con datos reales: un progreso completo de cada carrera se importa sin descartes', () => {
-  const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  const CAREERS = vm.runInNewContext(src + '\nCAREERS');
+  const { CAREERS } = require('../test-helpers/careers.js');
   const progreso = {};
   for (const k in CAREERS) progreso[k] = CAREERS[k].sem.flat().map(cu => cu.c);
   const r = IO.validar(CAREERS, Rules, IO.exportar(CAREERS, progreso));

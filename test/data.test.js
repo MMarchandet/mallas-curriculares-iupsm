@@ -3,15 +3,8 @@
 // Uso: node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-function loadCareers() {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  return new Function(src + '\nreturn {CAREERS, PAL};')();
-}
-
-const { CAREERS, PAL } = loadCareers();
+const { CAREERS, PAL } = require('../test-helpers/careers.js');
 
 function indexar(C) {
   const mapa = new Map(), dup = [];
