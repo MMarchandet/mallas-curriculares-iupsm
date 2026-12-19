@@ -18,11 +18,17 @@
     let total = 0, cursando = 0, notas = 0;
     for (const k in CAREERS){
       const leido = Progreso.load(k);
-      if (leido.error) omitidos.push({carrera: k, codigo: null, motivo: leido.error});
       progreso[k] = leido.passed;
-      const r = extraGuardado(k, progreso[k]);
-      r.descartes.forEach(d => omitidos.push({carrera: k, codigo: d.codigo, motivo: d.motivo}));
-      extras[k] = r.extra;
+      if (leido.error){
+        // Sin las aprobadas no se pueden validar en curso, notas ni electivas: un único motivo,
+        // sin listar cada dato como "no aprobada", y la carrera se exporta vacía.
+        omitidos.push({carrera: k, codigo: null, motivo: leido.error + "; no se exportó el progreso de esta carrera"});
+        extras[k] = Registro.vacio();
+      } else {
+        const r = extraGuardado(k, progreso[k]);
+        r.descartes.forEach(d => omitidos.push({carrera: k, codigo: d.codigo, motivo: d.motivo}));
+        extras[k] = r.extra;
+      }
       total += progreso[k].size; cursando += extras[k].cursando.size; notas += extras[k].notas.size;
     }
     const json = JSON.stringify(ProgresoIO.exportar(CAREERS, progreso, extras), null, 2);
