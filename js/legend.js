@@ -3,9 +3,13 @@ function pintarLeyenda(C){
   const legend = $("legend");
   legend.innerHTML = "";
   for (const a in C.areas){
-    const col = PAL[C.areas[a][1]];
-    legend.insertAdjacentHTML("beforeend",
-      `<div class="chip"><span class="sw themed" style="--ml:${esc(col.m)};--tl:${esc(col.t)}"></span>${esc(C.areas[a][0])}</div>`);
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    const sw = document.createElement("span");
+    sw.className = "sw themed";
+    setArea(sw, PAL[C.areas[a][1]]);
+    chip.append(sw, C.areas[a][0]); // el nombre del área va como texto, sin interpretar HTML
+    legend.appendChild(chip);
   }
   legend.insertAdjacentHTML("beforeend",
     '<div class="chip"><span class="swav" aria-hidden="true">●</span>Disponible ahora: puedes aprobarla ya</div>');
