@@ -1,16 +1,16 @@
 // Tablero de la carrera abierta: openCareer arma las columnas de semestre y las tarjetas con sus eventos,
 // y applyPassedStyles repinta el estado de cada tarjeta y el avance de cada semestre.
-// Escribe current, byCode, idx y passed (js/state.js) al abrir la carrera; `semCols` es privado de este archivo.
+// Escribe current, byCode, idx y passed (js/state.js) al abrir la carrera (y `extra` si es un progreso
+// compartido, que decide js/share-view.js); `semCols` es privado de este archivo.
 let semCols = [];
 
 // Atajo de las reglas puras sobre el estado actual
 const canPass = code => Rules.canPass(idx, passed, code);
 
-function openCareer(k){
+// `compartido`: los <datos> de "#/<id>/c/<datos>" o null para abrir el progreso propio.
+function openCareer(k, compartido){
   current = k;
   const C = CAREERS[k];
-  const leido = Progreso.load(k);
-  passed = leido.passed;
   $("menu").style.display = "none";
   $("app").style.display = "block";
   $("hTitle").textContent = "Malla curricular · " + C.title;
@@ -59,15 +59,24 @@ function openCareer(k){
   $("notes").innerHTML = COMMON_NOTES.concat(C.notes).map(n=>`<li>${n}</li>`).join("");
   $("tUCTotal").textContent = C.total;
   $("tMatTotal").textContent = Object.keys(byCode).length;
-  // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores) y avisa de lo quitado
-  cargarExtra(k, leido.error, Rules.cleanPassed(idx, passed));
+  const ajeno = ModoCompartido.abrir(k, compartido);
+  if (ajeno){
+    // Progreso de un enlace compartido (ya validado): solo se muestra, no se lee ni se guarda nada
+    passed = ajeno.aprobadas;
+    extra = Object.assign(Registro.vacio(), {cursando: ajeno.cursando});
+  } else {
+    const leido = Progreso.load(k);
+    passed = leido.passed;
+    // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores) y avisa de lo quitado
+    cargarExtra(k, leido.error, Rules.cleanPassed(idx, passed));
+  }
   Busqueda.attach(byCode);
   applyPassedStyles();
   updateTracker();
   renderPlan();
   requestAnimationFrame(drawWires);
   window.scrollTo(0,0);
-  Onboarding.mostrar();
+  if (!soloLectura) Onboarding.mostrar();
 }
 
 // Crea la tarjeta de una materia (sin eventos): nombre, código, horas, UC, prelaciones y correquisitos.
