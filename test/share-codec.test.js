@@ -121,6 +121,8 @@ test('el nombre se sanea: sin HTML, controles ni marcas bidireccionales; el emoj
     ['José 🎓👩🏽‍🎓', 'José 🎓👩🏽‍🎓'],
     ['  \t  ', null],
     ['\ud83d sola', 'sola'],
+    ['An\u200ba \u061cP\u200eé\u200frez\u2066', 'Ana Pérez'],
+    ['👩\u200d💻 Ana', '👩\u200d💻 Ana'],
   ];
   for (const [entrada, esperado] of casos) {
     const r = ida(carrera, {}, entrada);
@@ -128,7 +130,7 @@ test('el nombre se sanea: sin HTML, controles ni marcas bidireccionales; el emoj
     const d = Compartir.decodificar(carrera, r.texto);
     assert.equal(d.nombre, esperado, JSON.stringify(entrada));
     assert.deepEqual(d.descartes, []);
-    if (esperado) assert.doesNotMatch(d.nombre, /[<>\u0000-\u001f\u007f-\u009f\u202a-\u202e]/);
+    if (esperado) assert.doesNotMatch(d.nombre, /[<>\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/);
   }
 });
 

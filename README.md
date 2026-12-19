@@ -36,7 +36,7 @@ Formato (versión 1): `1<estados>[.<nombre>]`, solo con los caracteres `A-Z a-z 
 
 - `1`: versión del formato. Una versión desconocida se rechaza.
 - `<estados>`: base64url sin relleno de 2 bytes de huella de la carrera (FNV-1a de sus códigos en el orden de la malla, plegado a 16 bits) seguidos de 2 bits por materia en ese mismo orden (semestre a semestre, del bit más alto al más bajo de cada byte): `00` pendiente, `01` cursando, `10` aprobada; `11` no se usa y los bits sobrantes del último byte van en `0`. La huella hace que un enlace de otra carrera, o de una malla que cambió de materias u orden, se rechace en vez de marcar materias equivocadas.
-- `.<nombre>` (opcional): base64url sin relleno del nombre en UTF-8, de hasta 40 caracteres (unidades UTF-16, como `String.length`). Se sanea al armar y al leer: se quitan los caracteres de control, las marcas de dirección de texto, los sustitutos sueltos y `<` `>`, y se unen los espacios. Debe mostrarse con `textContent`.
+- `.<nombre>` (opcional): base64url sin relleno del nombre en UTF-8, de hasta 40 caracteres (unidades UTF-16, como `String.length`). Se sanea al armar y al leer: se quitan los caracteres de control, las marcas de dirección de texto (incluida U+061C), el espacio de ancho cero (U+200B; U+200D se conserva porque une los emojis compuestos), los sustitutos sueltos y `<` `>`, y se unen los espacios. Debe mostrarse con `textContent`.
 
 Ejemplo, Ingeniería Civil con el primer semestre aprobado, Matemáticas II y Álgebra lineal en curso, a nombre de «Ana Pérez»: `#/civ/c/1rCqqqlAAAAAAAAAAAAAAAAAAAA.QW5hIFDDqXJleg`.
 
