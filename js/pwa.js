@@ -5,6 +5,10 @@
   if (!/^https?:$/.test(location.protocol) || !("serviceWorker" in navigator)) return;
 
   let recargaPedida = false;
+  let recargando = false;
+  // Tras pulsar "Recargar", si en este tiempo no llega controllerchange (la versión que esperaba pasó a
+  // redundante, p. ej. porque la reemplazó otra más nueva) se recarga igual
+  const RESPALDO_RECARGA_MS = 2000;
   let pospuesto = false;   // la persona pulsó "Más tarde": no se vuelve a mostrar hasta la próxima carga
   let observador = null;
 
@@ -15,9 +19,10 @@
       '<button type="button" id="pwaRecargar">Recargar</button><button type="button" id="pwaLuego" class="sec">Más tarde</button>',
       null, null, { fijo: true });
     $("pwaRecargar").addEventListener("click", () => {
-      if (!reg.waiting) { location.reload(); return; } // ya se activó desde otra pestaña
+      if (!reg.waiting) { recargarUnaVez(); return; } // ya se activó desde otra pestaña
       recargaPedida = true;
       reg.waiting.postMessage("saltar-espera");
+      setTimeout(recargarUnaVez, RESPALDO_RECARGA_MS);
     });
     $("pwaLuego").addEventListener("click", () => {
       pospuesto = true;
@@ -40,10 +45,14 @@
   // Al tomar el control la versión nueva se recarga una sola vez, y solo si lo pidió la persona
   // (en la primera visita también cambia el controlador y ahí no hay que recargar)
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!recargaPedida) return;
-    recargaPedida = false;
-    location.reload();
+    if (recargaPedida) recargarUnaVez();
   });
+
+  function recargarUnaVez(){
+    if (recargando) return;
+    recargando = true;
+    location.reload();
+  }
 
   function vigilar(reg){
     // Hay controlador = ya había una versión en uso; sin él, lo instalado es la primera versión

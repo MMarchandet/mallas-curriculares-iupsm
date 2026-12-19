@@ -99,6 +99,28 @@ test("el aviso de versión nueva vuelve si otro aviso lo tapa y se puede pospone
   await expect(aviso).toContainText("Otro aviso");
 });
 
+test("Recargar recarga igual si la versión que esperaba no llega a activarse", async ({ page, context, baseURL }, info) => {
+  soloHttp(info);
+  const usarVersion = valor => context.addCookies([{ name: "e2e-sw-version", value: valor, url: baseURL }]);
+  await usarVersion("vieja");
+  await page.goto("index.html#/sis");
+  await esperarControl(page);
+  await usarVersion("nueva");
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  const aviso = page.locator("#toast");
+  await expect(aviso).toContainText("Hay una versión nueva");
+
+  // Simula que el mensaje no llega: no habrá controllerchange
+  await page.evaluate(() => { ServiceWorker.prototype.postMessage = () => {}; });
+  let cargas = 0;
+  page.on("load", () => cargas++);
+  await aviso.getByRole("button", { name: "Recargar" }).click();
+  await expect.poll(() => cargas, { timeout: 10000 }).toBe(1);
+  await page.waitForLoadState();
+  await expect(page.locator("#board .card").first()).toBeVisible();
+  expect(await cachesPropias(page)).toEqual(["mallas-nueva", "mallas-vieja"]);
+});
+
 test("la salida de emergencia borra las cachés, quita el service worker y recarga sin aviso", async ({ page, context, baseURL }, info) => {
   soloHttp(info);
   await page.goto("index.html#/sis");
