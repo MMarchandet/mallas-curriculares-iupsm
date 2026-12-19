@@ -142,3 +142,19 @@ test("si el compartir del sistema falla, se usa el respaldo con un mensaje sin j
   await expect(msg).toHaveText("No se pudo abrir el menú de compartir: descargamos la imagen y copiamos el enlace. Pega el enlace en el chat y adjunta la imagen.");
   await expect(page.locator("#shareAlt")).toBeVisible();
 });
+
+test("sin og:url absoluto se avisa y no se ofrece ningún enlace", async ({ page }) => {
+  // Quita el og:url en cuanto el analizador lo crea, antes de que corran los scripts
+  await page.addInitScript(() => {
+    new MutationObserver((_, obs) => {
+      const m = document.querySelector('meta[property="og:url"]');
+      if (m){ m.remove(); obs.disconnect(); }
+    }).observe(document, {childList: true, subtree: true});
+  });
+  await conProgreso(page);
+  await page.locator("#shareBtn").click();
+  await expect(page.locator("#shareMsg")).toContainText("le falta la dirección del sitio publicado");
+  await expect(page.locator("#shareGo")).toBeDisabled();
+  await expect(page.locator("#shareAlt")).toBeHidden();
+  expect(await page.locator("#shareLink").inputValue()).toBe("");
+});

@@ -21,6 +21,19 @@ test('el enlace usa la dirección pública del sitio y la ruta de compartir de R
   assert.equal(Msg.enlace('https://ejemplo.org/sitio/?a=1#/arq', 'sis', '1x'), 'https://ejemplo.org/sitio/#/sis/c/1x');
 });
 
+test('index.html tiene og:url como dirección https absoluta (base del enlace para compartir)', () => {
+  assert.match(OG_URL, /^https:\/\/[^/\s]+\//, 'og:url debe ser https absoluto');
+  assert.equal(Msg.basePublica(OG_URL), OG_URL);
+});
+
+test('basePublica rechaza direcciones que no son https absolutas', () => {
+  for (const malo of [null, undefined, '', '   ', '/mallas/', 'index.html', 'file:///C:/repo/', 'http://ejemplo.org/', 'https://', 'https:///x', 'javascript:alert(1)']) {
+    assert.equal(Msg.basePublica(malo), null, String(malo));
+  }
+  assert.equal(Msg.basePublica(' https://ejemplo.org/sitio/ '), 'https://ejemplo.org/sitio/');
+  assert.equal(Msg.basePublica('https://ejemplo.org'), 'https://ejemplo.org');
+});
+
 test('la dirección corta quita el protocolo y la barra final', () => {
   assert.equal(Msg.corta(OG_URL), 'mmarchandet.github.io/mallas-curriculares-iupsm');
 });

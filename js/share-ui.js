@@ -8,6 +8,13 @@ const MensajeCompartir = (() => {
   // Router es global en el navegador (se carga antes) y se importa en Node.
   const Rt = typeof Router !== "undefined" ? Router : require("./router.js");
 
+  // Base pública del sitio (og:url) si es una dirección https absoluta, o null: sin ella no hay enlace
+  // que sirva a quien lo recibe (una relativa o file:// apuntaría a la copia local).
+  function basePublica(valor){
+    const v = String(valor == null ? "" : valor).trim();
+    return /^https:\/\/[^\s/?#]+(\/[^\s]*)?$/.test(v) ? v : null;
+  }
+
   // Dirección pública del enlace: la base del sitio (sin consulta ni hash, con "/" final) + #/<id>/c/<datos>.
   function enlace(base, id, datos){
     const limpia = String(base).replace(/[?#].*$/, "");
@@ -26,7 +33,7 @@ const MensajeCompartir = (() => {
 
   function archivo(id){ return "progreso-" + id + ".png"; }
 
-  return {enlace, corta, texto, whatsapp, archivo};
+  return {basePublica, enlace, corta, texto, whatsapp, archivo};
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = MensajeCompartir;
@@ -36,7 +43,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = MensajeCom
 const DialogoCompartir = typeof document === "undefined" ? null : (() => {
   const dlg = $("shareDlg"), nombre = $("shareName"), prev = $("sharePrev"), msg = $("shareMsg");
   const alt = $("shareAlt"), campoEnlace = $("shareLink"), wa = $("shareWa"), go = $("shareGo");
-  const BASE = (document.querySelector('meta[property="og:url"]') || {}).content || "";
+  const BASE = MensajeCompartir.basePublica((document.querySelector('meta[property="og:url"]') || {}).content);
+  const SIN_BASE = "No se puede compartir desde esta página: le falta la dirección del sitio publicado, así que el enlace no le serviría a nadie.";
   let preparado = null;   // {clave, png, url, texto} de la última imagen generada
   let pedido = 0;         // número del último pedido de imagen (descarta resultados viejos)
   let espera = null;      // temporizador de la vista previa mientras se escribe el nombre
@@ -46,6 +54,8 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
 
   // Arma enlace, texto e imagen para el nombre escrito. Devuelve el `preparado` o null si falló (ya avisado).
   async function preparar(){
+    // Sin dirección pública no se ofrece ningún enlace (ver basePublica)
+    if (!BASE){ informar(SIN_BASE); go.disabled = true; return null; }
     const C = CAREERS[current];
     const estado = {aprobadas: passed, cursando: extra.cursando};
     const cod = Compartir.codificar(C, estado, nombre.value);
@@ -139,7 +149,7 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
         await respaldo(p, true);
       }
     } finally {
-      go.disabled = false;
+      go.disabled = !BASE;
     }
   }
 
