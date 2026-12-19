@@ -96,6 +96,10 @@ function showMenu(){
          </div>
          <div class="ftxt">Tu avance<br><b>${st.uc} / ${st.totalUC} UC</b><br>${st.n} materias aprobadas</div>
        </div>` +
+      // Datos guardados ilegibles: el avance mostrado puede no ser el real; se avisa con texto
+      (Progreso.erroresLectura(k).length
+        ? `<p class="readerr" role="note">⚠ No se pudo leer parte de tu progreso guardado. Ábrela para ver el detalle o importa un respaldo.</p>`
+        : "") +
       `<div class="go">Ver malla <span>→</span></div>`;
     div.addEventListener("click", () => openCareer(k));
     grid.appendChild(div);
