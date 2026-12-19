@@ -62,6 +62,8 @@ const Compartir = (() => {
 
   // Limpia un nombre para mostrarlo: sin caracteres de control (C0, C1), de formato bidireccional
   // ni sustitutos sueltos, sin "<" ni ">", con los espacios unidos y recortados. No trunca.
+  // NO escapa HTML (deja "&", comillas, etc.): la interfaz debe mostrar el nombre solo con
+  // textContent, nunca con innerHTML ni dentro de un atributo armado como texto.
   function sanearNombre(texto){
     return String(texto == null ? "" : texto)
       .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
