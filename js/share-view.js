@@ -17,7 +17,7 @@ const ModoCompartido = (() => {
   function mostrarAjeno(nombre){
     const b = document.createElement("b");
     b.textContent = nombre || "otra persona";
-    txt.replaceChildren("Estás viendo el progreso de ", b, ". Es de solo lectura: no se guarda nada en tu navegador.");
+    txt.replaceChildren("Estás viendo el progreso de ", b, ". Es de solo lectura: no se guarda nada de este progreso.");
     btn.textContent = "Volver a mi progreso";
     alPulsar = () => { location.hash = Router.format(current); }; // js/nav.js reabre la carrera con el propio
     banda.setAttribute("role", "status");

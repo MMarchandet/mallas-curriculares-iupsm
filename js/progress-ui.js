@@ -5,7 +5,7 @@ let saveWarned = false;
 // Aviso de que el progreso a la vista es ajeno (modo solo lectura, js/share-view.js) y no se cambia ni guarda
 function avisarSoloLectura(){
   toast("Estás viendo un progreso compartido",
-    "No se puede cambiar y no se guarda nada en tu navegador. Pulsa <b>Volver a mi progreso</b> para ver y editar el tuyo.", "warn");
+    "Este progreso no se puede cambiar y no se guarda nada de él. Pulsa <b>Volver a mi progreso</b> para ver y editar el tuyo.", "warn");
 }
 function savePassed(){
   // Con un progreso ajeno a la vista nunca se escribe en localStorage
