@@ -3,17 +3,42 @@ const $ = id => document.getElementById(id);
 const ESC_MAP = {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"};
 const esc = v => String(v).replace(/[&<>"']/g, ch => ESC_MAP[ch]);
 let current = null, byCode = {}, idx = {byCode:{}, dependents:{}}, paths = [], pinned = null, passed = new Set(), semCols = [];
+// Materias en curso, notas y nombres de electivas de la carrera abierta (ver js/record.js)
+let extra = Registro.vacio();
 
 let saveWarned = false;
 function savePassed(){
-  if (Progreso.save(current, passed)) return;
+  const okPassed = Progreso.save(current, passed);
+  const okExtra = Progreso.saveExtra(current, Registro.serializar(extra));
+  if (okPassed && okExtra) return;
   // Aviso discreto, una sola vez por sesión, para no molestar en cada clic
   if (!saveWarned){
     saveWarned = true;
     toast("No se pudo guardar tu progreso", "El navegador bloqueó el almacenamiento local (¿modo privado o sin espacio?). Tu avance seguirá visible hasta que cierres la página.", "warn");
   }
 }
-function loadPassed(k){ return Progreso.load(k); }
+function loadPassed(k){ return Progreso.load(k).passed; }
+// Carga cursando, notas y electivas ya validados contra las aprobadas y avisa de lo que no se pudo usar.
+// No guarda nada: lo guardado solo se reescribe tras la primera acción de la persona, para no
+// borrar datos por el mero hecho de abrir la carrera. `errorPassed` es el error de lectura de las aprobadas
+// y `depuradas` lo que Rules.cleanPassed quitó de las aprobadas ([{codigo, motivo}]).
+function cargarExtra(k, errorPassed, depuradas){
+  const r = Registro.desdeGuardado(idx, passed, Progreso.loadExtra(k));
+  extra = r.extra;
+  const nombre = d => (d.codigo && byCode[d.codigo] ? byCode[d.codigo].data.n : d.codigo || "Datos");
+  const lista = depuradas.map(d => nombre(d) + " (aprobada): " + d.motivo)
+    .concat(r.descartes.map(d => nombre(d) + ": " + d.motivo));
+  if (errorPassed){
+    toast("No se pudo leer tu progreso guardado",
+      "Motivo: " + esc(errorPassed) + ". No se borró nada del navegador, pero si marcas o cambias algo en esta carrera " +
+      "se guardará encima. Si tienes un respaldo, impórtalo desde el menú." +
+      (lista.length ? " Sin las aprobadas tampoco se pueden mostrar estos datos:" : ""), "err", lista);
+    return;
+  }
+  if (!lista.length) return;
+  toast("Se ignoraron " + lista.length + " dato(s) guardados no válidos",
+    "No cuadran con tus materias aprobadas o están dañados; dejarán de guardarse en cuanto cambies algo en esta carrera:", "warn", lista);
+}
 function careerStats(k){ return Rules.stats(CAREERS[k], loadPassed(k)); }
 // Atajo de las reglas puras sobre el estado actual
 const canPass = code => Rules.canPass(idx, passed, code);
@@ -71,6 +96,10 @@ function showMenu(){
          </div>
          <div class="ftxt">Tu avance<br><b>${st.uc} / ${st.totalUC} UC</b><br>${st.n} materias aprobadas</div>
        </div>` +
+      // Datos guardados ilegibles: el avance mostrado puede no ser el real; se avisa con texto
+      (Progreso.erroresLectura(k).length
+        ? `<p class="readerr" role="note">⚠ No se pudo leer parte de tu progreso guardado. Ábrela para ver el detalle o importa un respaldo.</p>`
+        : "") +
       `<div class="go">Ver malla <span>→</span></div>`;
     div.addEventListener("click", () => { location.hash = Router.format(k); }); // abre vía route()
     grid.appendChild(div);
@@ -91,7 +120,8 @@ function showMenu(){
 function openCareer(k){
   current = k;
   const C = CAREERS[k];
-  passed = loadPassed(k);
+  const leido = Progreso.load(k);
+  passed = leido.passed;
   $("menu").style.display = "none";
   $("app").style.display = "block";
   $("hTitle").textContent = "Malla curricular · " + C.title;
@@ -107,6 +137,8 @@ function openCareer(k){
   }
   legend.insertAdjacentHTML("beforeend",
     '<div class="chip"><span class="swav" aria-hidden="true">●</span>Disponible ahora: puedes aprobarla ya</div>');
+  legend.insertAdjacentHTML("beforeend",
+    '<div class="chip"><span class="swcur" aria-hidden="true">◐</span>En curso: la estás cursando</div>');
   legend.insertAdjacentHTML("beforeend",
     '<div class="chip"><svg class="swco" width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><path d="M1 4h24"/></svg>Correquisito (antes o junto con la materia)</div>');
   // Board
@@ -149,12 +181,13 @@ function openCareer(k){
       el.tabIndex = 0;
       el.setAttribute("role", "button");
       el.setAttribute("aria-pressed", "false");
-      el.setAttribute("aria-label", cu.n + ", código " + cu.c + ". Fijar resaltado de prelaciones");
+      el.setAttribute("aria-label", cu.n + ", código " + cu.c + ". Fijar resaltado y mostrar acciones");
       setArea(el, A);
       el.innerHTML =
         `<button class="passbtn" title="Marcar como aprobada" aria-label="Aprobada: ${esc(cu.n)}" aria-pressed="false">✓</button>` +
         `<div class="name">${esc(cu.n)}</div>` +
         `<div class="code">${esc(cu.c)}</div>` +
+        `<div class="reg"></div>` +
         `<div class="row">
            <span class="cell"><b>${esc(cu.ht)}</b><i>HT</i></span>
            <span class="cell"><b>${esc(cu.hp)}</b><i>HP</i></span>
@@ -174,11 +207,13 @@ function openCareer(k){
     el.addEventListener("mouseenter", () => { if (!pinned) setFocus(c); });
     el.addEventListener("mouseleave", () => { if (!pinned) clearFocus(); });
     const togglePin = () => {
-      if (pinned === c){ pinned = null; clearFocus(); }
-      else { pinned = c; setFocus(c); }
+      if (pinned === c) unpin();
+      else pin(c);
     };
     el.addEventListener("click", (e) => { e.stopPropagation(); togglePin(); });
     el.addEventListener("keydown", (e) => {
+      // Escape sobre la tarjeta fijada cierra sus acciones
+      if (e.key === "Escape" && pinned === c){ e.preventDefault(); unpin(); el.focus(); return; }
       // Solo si el foco está en la tarjeta (no en el botón ✓ interno)
       if (e.target !== el || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault();
@@ -189,33 +224,8 @@ function openCareer(k){
     el.addEventListener("blur", () => { if (!pinned) clearFocus(); });
     el.querySelector(".passbtn").addEventListener("click", (e) => {
       e.stopPropagation();
-      const cu = byCode[c].data;
-      if (passed.has(c)){
-        const removed = Rules.unpassCascade(idx, passed, c);
-        const extra = removed.filter(r => r !== c);
-        if (extra.length){
-          toast("Se desmarcaron " + extra.length + " materia(s) dependiente(s)",
-            "Al quitar <b>" + esc(cu.n) + "</b> dejaron de cumplirse las prelaciones de:",
-            "warn", extra.map(r => byCode[r].data.n));
-        }
-      } else {
-        const chk = canPass(c);
-        if (!chk.ok){
-          el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
-          let body = "Para cursar <b>" + esc(cu.n) + "</b> primero debes aprobar:";
-          const lista = chk.faltan.slice();
-          if (chk.uc){
-            body = chk.faltan.length
-              ? body
-              : "<b>" + esc(cu.n) + "</b> exige " + chk.uc.req + " UC aprobadas y llevas " + chk.uc.actual + " UC.";
-            if (chk.faltan.length) lista.push(chk.uc.req + " UC aprobadas (llevas " + chk.uc.actual + ")");
-          }
-          toast("No puedes marcar esta materia todavía", body, "err", lista);
-          return;
-        }
-        passed.add(c);
-      }
-      applyPassedStyles(); updateTracker(); savePassed();
+      // ✓ aprueba (también una materia en curso) o, si ya está aprobada, la deja pendiente
+      setEstado(c, passed.has(c) ? "pendiente" : "aprobada");
     });
   }
   semCols.forEach(sc => {
@@ -224,14 +234,10 @@ function openCareer(k){
       const allDone = sc.codes.every(c => passed.has(c));
       if (allDone){
         const removed = Rules.unpassMany(idx, passed, sc.codes);
-        const extra = removed.filter(r => !sc.codes.includes(r));
-        if (extra.length){
-          toast("Se desmarcaron " + extra.length + " materia(s) de semestres posteriores",
-            "Dependían de las materias que acabas de quitar:", "warn",
-            extra.map(r => byCode[r].data.n));
-        }
+        avisarCascada("las materias del semestre", removed.filter(r => !sc.codes.includes(r)), Registro.depurar(idx, passed, extra));
       } else {
         const {added, blocked} = Rules.approveMany(idx, passed, sc.codes);
+        Registro.depurar(idx, passed, extra); // las en curso aprobadas salen de "cursando"
         if (blocked.length){
           toast(added ? "Se aprobaron " + added + " de " + sc.codes.length + " materias"
                       : "No se pudo aprobar el semestre",
@@ -239,7 +245,7 @@ function openCareer(k){
             added ? "warn" : "err", blocked.map(b => byCode[b].data.n));
         }
       }
-      applyPassedStyles(); updateTracker(); savePassed();
+      refresh();
     });
   });
   // Notes + totals
@@ -248,8 +254,8 @@ function openCareer(k){
   $("notes").innerHTML = COMMON_NOTES.concat(C.notes).map(n=>`<li>${n}</li>`).join("");
   $("tUCTotal").textContent = C.total;
   $("tMatTotal").textContent = Object.keys(byCode).length;
-  // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores)
-  Rules.cleanPassed(idx, passed);
+  // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores) y avisa de lo quitado
+  cargarExtra(k, leido.error, Rules.cleanPassed(idx, passed));
   Busqueda.attach(byCode);
   applyPassedStyles();
   updateTracker();
@@ -348,7 +354,26 @@ function clearFocus(){
   }
   paths.forEach(p => p.classList.remove("hi"));
 }
-document.body.addEventListener("click", () => { if (pinned){ pinned = null; clearFocus(); } });
+// Fijar una materia resalta sus relaciones y muestra el panel de acciones (js/record-ui.js)
+function pin(code){
+  pinned = code;
+  renderActs();
+  redraw();
+}
+function unpin(){
+  const c = pinned;
+  pinned = null;
+  PanelRegistro.quitar();
+  clearFocus();
+  redraw();
+  return c;
+}
+// Las tarjetas cambian de alto (panel, nota, electiva): se redibujan las flechas y se reaplica el resaltado
+function redraw(){
+  drawWires();
+  if (pinned) setFocus(pinned);
+}
+document.body.addEventListener("click", () => { if (pinned) unpin(); });
 
 // ---------- Avisos ----------
 let toastTimer = null;
@@ -366,19 +391,29 @@ function toast(title, body, kind, list){
   toastTimer = setTimeout(() => t.classList.remove("show"), list && list.length > 3 ? 7000 : 5200);
 }
 function applyPassedStyles(){
-  const avail = new Set(Rules.availableNow(CAREERS[current], idx, passed));
+  // Una materia en curso no se cuenta ni se marca como disponible
+  const avail = new Set(Rules.availableNow(CAREERS[current], idx, passed).filter(c => !extra.cursando.has(c)));
   $("avCount").textContent = avail.size + (avail.size === 1 ? " disponible" : " disponibles");
   for (const c in byCode){
-    const el = byCode[c].el;
-    const isPassed = passed.has(c);
-    el.classList.toggle("passed", isPassed);
+    const {el, data} = byCode[c];
+    const st = Registro.estado(passed, extra, c);
+    const nota = extra.notas.get(c), elec = extra.electivas.get(c);
+    el.classList.toggle("passed", st === "aprobada");
+    el.classList.toggle("cursando", st === "cursando");
     el.classList.toggle("avail", avail.has(c));
-    el.setAttribute("aria-label", byCode[c].data.n + ", código " + c + (avail.has(c) ? ", disponible ahora" : "") + ". Fijar resaltado de prelaciones");
+    el.querySelector(".reg").innerHTML =
+      (st === "cursando" ? '<span class="badge cur">◐ EN CURSO</span>' : "") +
+      (nota != null ? `<span class="badge nota">Nota ${esc(nota)}</span>` : "") +
+      (elec ? `<div class="elname">Electiva: ${esc(elec)}</div>` : "");
+    el.setAttribute("aria-label", data.n + ", código " + c +
+      (st === "aprobada" ? ", aprobada" + (nota != null ? " con nota " + nota : "") : st === "cursando" ? ", en curso" : "") +
+      (avail.has(c) ? ", disponible ahora" : "") + (elec ? ". Electiva cursada: " + elec : "") +
+      ". Fijar resaltado y mostrar acciones");
     const btn = el.querySelector(".passbtn");
-    btn.setAttribute("aria-pressed", String(isPassed));
-    if (isPassed){
+    btn.setAttribute("aria-pressed", String(st === "aprobada"));
+    if (st !== "pendiente"){
       el.classList.remove("locked");
-      btn.title = "Desmarcar esta materia";
+      btn.title = st === "aprobada" ? "Desmarcar esta materia" : "Marcar como aprobada";
     } else {
       const chk = canPass(c);
       el.classList.toggle("locked", !chk.ok);
@@ -404,7 +439,101 @@ function updateTracker(){
   $("tMat").textContent = n;
   $("tPct").textContent = pct + "%";
   $("tBar").style.width = Math.min(100, pct) + "%";
+  const ind = Registro.indice(idx, passed, extra.notas);
+  $("tIdx").textContent = ind.valor == null ? "—" : ind.valor.toFixed(2);
+  $("tIdxN").textContent = ind.n + (ind.n === 1 ? " materia con nota" : " materias con nota");
+  const cur = Registro.resumenCursando(idx, extra);
+  $("cuCount").textContent = cur.n + " cursando · " + cur.uc + " UC";
   renderPlan();
+}
+
+// ---------- Estado de una materia (aprobada, en curso o pendiente), nota y electiva ----------
+// Repinta todo tras un cambio y guarda; `foco` es el control del panel que debe recuperar el foco.
+function refresh(foco){
+  applyPassedStyles(); updateTracker(); savePassed();
+  if (pinned) renderActs(foco);
+  redraw();
+}
+function renderActs(foco){
+  const c = pinned, cu = byCode[c].data;
+  PanelRegistro.mostrar(byCode[c].el, {
+    nombre: cu.n,
+    estado: Registro.estado(passed, extra, c),
+    admiteNota: Registro.admiteNota(cu),
+    nota: extra.notas.has(c) ? extra.notas.get(c) : null,
+    esElectiva: Registro.esElectiva(cu),
+    electiva: extra.electivas.get(c) || null
+  }, {
+    estado: st => setEstado(c, st, '[data-st="' + st + '"]'),
+    nota: txt => setNota(c, txt),
+    electiva: txt => setElectiva(c, txt),
+    cerrar: () => { const k = unpin(); if (k) byCode[k].el.focus(); }
+  }, foco);
+}
+function avisarBloqueo(c, chk){
+  const el = byCode[c].el, cu = byCode[c].data;
+  el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+  let body = "Para cursar <b>" + esc(cu.n) + "</b> primero debes aprobar:";
+  const lista = chk.faltan.slice();
+  if (chk.uc){
+    body = chk.faltan.length
+      ? body
+      : "<b>" + esc(cu.n) + "</b> exige " + chk.uc.req + " UC aprobadas y llevas " + chk.uc.actual + " UC.";
+    if (chk.faltan.length) lista.push(chk.uc.req + " UC aprobadas (llevas " + chk.uc.actual + ")");
+  }
+  toast("No puedes marcar esta materia todavía", body, "err", lista);
+}
+// Avisa de todo lo que se perdió al desmarcar: aprobadas dependientes, materias en curso que dejaron
+// de cumplir requisitos y notas de materias que ya no están aprobadas. `origen` es HTML ya escapado.
+function avisarCascada(origen, quitadas, dep){
+  const lista = quitadas.map(r => byCode[r].data.n + " (aprobada)")
+    .concat(dep.cursando.map(r => byCode[r].data.n + " (en curso)"))
+    .concat(dep.notas.map(n => "Nota " + n.nota + " de " + byCode[n.codigo].data.n));
+  if (!lista.length) return;
+  const nMat = quitadas.length + dep.cursando.length;
+  toast(nMat ? "Se quitaron " + nMat + " materia(s) que dependían de lo que desmarcaste"
+             : dep.notas.length === 1 ? "Se borró una nota" : "Se borraron " + dep.notas.length + " notas",
+    "Al quitar " + origen + " se perdió lo siguiente:", "warn", lista);
+}
+function setEstado(c, nuevo, foco){
+  const r = Registro.cambiarEstado(idx, passed, extra, c, nuevo);
+  // Un rechazo no cambia nada: solo se avisa el motivo (sin repintar ni guardar)
+  if (!r.ok){ avisarBloqueo(c, r.chk); return; }
+  avisarCascada("<b>" + esc(byCode[c].data.n) + "</b>", r.quitadas, r.depurado);
+  refresh(foco);
+}
+function setNota(c, texto){
+  const r = Registro.parseNota(texto);
+  if (!r.ok){
+    toast("Nota no válida", esc(r.error), "err");
+    PanelRegistro.marcarInvalido("#actNota");
+    return;
+  }
+  const nombre = esc(byCode[c].data.n);
+  if (r.valor === null){
+    if (!extra.notas.delete(c)) return;
+    toast("Nota borrada", "<b>" + nombre + "</b> ya no cuenta en el índice académico.");
+  } else {
+    extra.notas.set(c, r.valor);
+    toast("Nota guardada", "<b>" + nombre + "</b>: " + r.valor + ".");
+  }
+  refresh("#actNota");
+}
+function setElectiva(c, texto){
+  const r = Registro.parseElectiva(texto);
+  if (!r.ok){
+    toast("Nombre no válido", esc(r.error), "err");
+    PanelRegistro.marcarInvalido("#actElec");
+    return;
+  }
+  if (r.valor === null){
+    if (!extra.electivas.delete(c)) return;
+    toast("Nombre de electiva borrado", "<b>" + esc(byCode[c].data.n) + "</b> ya no muestra la electiva cursada.");
+  } else {
+    extra.electivas.set(c, r.valor);
+    toast("Electiva guardada", "<b>" + esc(byCode[c].data.n) + "</b>: " + esc(r.valor) + ".");
+  }
+  refresh("#actElec");
 }
 
 // ---------- Planificación (ruta crítica y simulador; estado propio, no se guarda) ----------
@@ -473,17 +602,19 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("modal
 
 function doReset(){
   passed.clear();
-  applyPassedStyles(); updateTracker(); savePassed();
-  toast("Progreso reiniciado", "Se desmarcaron todas las materias de esta carrera.");
+  extra = Registro.vacio();
+  refresh();
+  toast("Progreso reiniciado", "Se borraron las materias aprobadas y en curso, las notas y los nombres de electivas de esta carrera.");
 }
 $("tReset").addEventListener("click", (e) => {
   e.stopPropagation();
-  if (!passed.size){
+  if (!passed.size && !Registro.tieneDatos(extra)){
     toast("No hay nada que reiniciar", "Todavía no has marcado materias en esta carrera.");
     return;
   }
   askConfirm("¿Reiniciar tu progreso?",
-    "Se desmarcarán las " + passed.size + " materias aprobadas de " + CAREERS[current].title + ". Esta acción no afecta a las demás carreras.",
+    "Se borrarán las " + passed.size + " materias aprobadas, " + extra.cursando.size + " en curso, " + extra.notas.size +
+    " notas y " + extra.electivas.size + " nombres de electivas de " + CAREERS[current].title + ". Esta acción no afecta a las demás carreras.",
     "Sí, reiniciar", doReset);
 });
 $("backBtn").addEventListener("click", () => { location.hash = Router.format(null); });
