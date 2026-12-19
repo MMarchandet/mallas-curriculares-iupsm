@@ -1,6 +1,7 @@
 // Uso sin conexión (sw.js y js/pwa.js) en un navegador real.
 // - http: el service worker toma el control, la app abre una carrera sin red, y una versión nueva
-//   de sw.js muestra el aviso "Hay una versión nueva · Recargar" y al pulsarlo se usa la caché nueva.
+//   de sw.js muestra el aviso "Hay una versión nueva · Recargar" y al pulsarlo se usa la caché nueva;
+//   la salida de emergencia (EMERGENCIA = true) deja la página sin service worker ni cachés.
 // - file: no se registra ningún service worker y no hay errores.
 // No prueba la espera de 3 s de la red lenta ni la caché HTTP de GitHub Pages; la lista de precarga
 // la comprueba test/sw.test.js.
@@ -69,6 +70,28 @@ test("una versión nueva de sw.js muestra el aviso y Recargar pasa a la caché n
   const precargada = await page.evaluate(async () => !!(await (await caches.open("mallas-nueva")).match("index.html")));
   expect(precargada).toBe(true);
   await expect(aviso).not.toContainText("Hay una versión nueva");
+  expect(cargas, "se recarga una sola vez").toBe(1);
+});
+
+test("la salida de emergencia borra las cachés, quita el service worker y recarga sin aviso", async ({ page, context, baseURL }, info) => {
+  soloHttp(info);
+  await page.goto("index.html#/sis");
+  await esperarControl(page);
+  expect(await cachesPropias(page)).toEqual(["mallas-dev"]);
+
+  let cargas = 0;
+  page.on("load", () => cargas++);
+  await context.addCookies([{ name: "e2e-sw-emergencia", value: "1", url: baseURL }]);
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+
+  await expect.poll(() => cargas).toBe(1);
+  await page.waitForLoadState();
+  await expect(page.locator("#board .card").first()).toBeVisible();
+  expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+  expect(await cachesPropias(page)).toEqual([]);
+  // js/pwa.js vuelve a registrar sw.js (aún de emergencia): se instala, se desregistra y no recarga otra vez
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+  await expect(page.locator("#toast")).not.toContainText("Hay una versión nueva");
   expect(cargas, "se recarga una sola vez").toBe(1);
 });
 
