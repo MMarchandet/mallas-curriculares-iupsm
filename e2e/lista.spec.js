@@ -157,6 +157,14 @@ test("la búsqueda filtra las filas, abre sus semestres y Enter lleva a la prime
   await page.locator("#q").fill("");
   await expect(page.locator("#lista .lmain.dim")).toHaveCount(0);
   await expect(page.locator("#lista .lsem:visible")).toHaveCount(await page.evaluate(() => CAREERS.sis.sem.length));
+
+  // Si la materia fijada deja de coincidir, se desfija y su panel no queda suelto
+  await fila(page, codigo).click();
+  await expect(page.locator("#acts")).toBeVisible();
+  await page.locator("#q").fill("zzz-sin-coincidencias");
+  await expect(page.locator("#qStatus")).toHaveText("Sin coincidencias");
+  await expect(page.locator("#acts")).toHaveCount(0);
+  await expect(fila(page, codigo)).toHaveAttribute("aria-expanded", "false");
 });
 
 test("la ruta crítica se resalta en las filas con texto y se mantiene al cambiar de vista", async ({ page }) => {

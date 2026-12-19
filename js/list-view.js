@@ -149,8 +149,10 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
     Busqueda.attachFilas(filas, alBuscar);
   }
 
-  // Tras cada búsqueda (js/search.js): se abren los semestres con coincidencias y se esconden los demás
+  // Tras cada búsqueda (js/search.js): se abren los semestres con coincidencias y se esconden los demás.
+  // Si la materia fijada deja de coincidir, su fila se oculta: se desfija para no dejar su panel suelto.
   function alBuscar(consulta){
+    if (pinned && visible() && filas[pinned] && filas[pinned].classList.contains("dim")) unpin();
     semestres.forEach(s => {
       const hay = !consulta || !!s.det.querySelector(".lmain.match");
       s.det.classList.toggle("sinres", !hay);
