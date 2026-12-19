@@ -79,16 +79,30 @@ test('modelo: aprobadas, en curso, nota, electiva y totales del semestre', () =>
   assert.deepEqual([mod[1].aprobadas, mod[1].ucAprobadas], [0, 0]);
 });
 
-test('modelo: semestre completo y datos de prelación copiados', () => {
+test('modelo: semestre completo', () => {
   const mod = Vista.modelo(carrera, idx, new Set(['A', 'D', 'S']), Reg.vacio());
   assert.equal(mod[0].completo, true);
-  const y = fila(mod, 'Y'), e = fila(mod, 'E');
-  assert.deepEqual(y.correquisitos, ['X']);
-  assert.equal(e.prelacionExtra, '5 UC');
-  assert.deepEqual(fila(mod, 'B').prelaciones, ['A']);
-  // Las listas son copias: tocarlas no cambia los datos de la carrera
-  fila(mod, 'B').prelaciones.push('Z');
-  assert.deepEqual(carrera.sem[1][0].p, ['A']);
+  assert.equal(mod[1].completo, false);
+});
+
+test('partesPrelacion: sin prelaciones es S/P', () => {
+  assert.deepEqual(Vista.partesPrelacion(m('A', 2)), { codigos: [], extra: 'S/P', correquisitos: [], nota: '' });
+});
+
+test('partesPrelacion: códigos, texto extra, correquisitos y nota', () => {
+  assert.deepEqual(Vista.partesPrelacion(m('B', 3, ['A'])), { codigos: ['A'], extra: '', correquisitos: [], nota: '' });
+  assert.deepEqual(Vista.partesPrelacion(m('M', 2, ['A'], { px: '97 UC' })).extra, '97 UC');
+  assert.deepEqual(Vista.partesPrelacion(m('E', 2, [], { px: '5 UC' })).extra, '5 UC');
+  assert.deepEqual(Vista.partesPrelacion(m('Y', 1, [], { co: ['X'] })).correquisitos, ['X']);
+  assert.equal(Vista.partesPrelacion(m('N', 2, [], { nt: 'Nota de la materia' })).nota, 'Nota de la materia');
+});
+
+test('partesPrelacion: devuelve copias y no toca la materia', () => {
+  const cu = m('B', 3, ['A'], { co: ['X'] });
+  const pp = Vista.partesPrelacion(cu);
+  pp.codigos.push('Z'); pp.correquisitos.push('Z');
+  assert.deepEqual(cu.p, ['A']);
+  assert.deepEqual(cu.co, ['X']);
 });
 
 test('modelo: no modifica el estado que recibe', () => {

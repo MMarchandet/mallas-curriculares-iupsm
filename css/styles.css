@@ -333,6 +333,7 @@ footer ul{padding-left:18px;}
 .lmain .lcod{font-family:Consolas, monospace;}
 .lmain .lest{font-size:11.5px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; border:1px solid currentColor; border-radius:4px; padding:1px 6px; background:var(--card);}
 .lmain .lpre{color:var(--muted); font-size:12px; overflow-wrap:anywhere;}
+.lmain .lnt{display:block; margin-top:2px; font-style:italic; color:var(--note);}
 .lmain .lreg{display:flex; flex-wrap:wrap; gap:3px 8px; font-size:12px; font-weight:600;}
 .lmain .lreg:empty{display:none;}
 .lmain .lfalta{font-weight:500; color:var(--muted);}

@@ -26,6 +26,19 @@ const Vista = (() => {
     return chk.ok ? {estado: "disponible", bloqueo: null} : {estado: "bloqueada", bloqueo: {faltan: chk.faltan, uc: chk.uc}};
   }
 
+  // Partes de la prelación de una materia, comunes al tablero y a la lista (cada uno las pinta a su modo):
+  // códigos de las prelaciones, texto extra (UC, "*", semestre aprobado; "S/P" si no hay ninguna prelación),
+  // correquisitos y nota de la materia (`nt`, "" si no tiene).
+  function partesPrelacion(cu){
+    const codigos = (cu.p || []).slice();
+    return {
+      codigos,
+      extra: cu.px || (codigos.length ? "" : "S/P"),
+      correquisitos: (cu.co || []).slice(),
+      nota: cu.nt || ""
+    };
+  }
+
   // Modelo de la lista: un elemento por semestre con sus totales y una fila por materia.
   // No modifica nada de lo que recibe.
   function modelo(carrera, idx, passed, extra){
@@ -34,9 +47,6 @@ const Vista = (() => {
         codigo: cu.c,
         nombre: cu.n,
         uc: cu.uc,
-        prelaciones: (cu.p || []).slice(),
-        prelacionExtra: cu.px || "",
-        correquisitos: (cu.co || []).slice(),
         nota: extra.notas.has(cu.c) ? extra.notas.get(cu.c) : null,
         electiva: extra.electivas.get(cu.c) || null
       }, estadoDe(idx, passed, extra, cu.c)));
@@ -54,7 +64,7 @@ const Vista = (() => {
     });
   }
 
-  return {ANCHO_LISTA, elegir, modelo};
+  return {ANCHO_LISTA, elegir, partesPrelacion, modelo};
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Vista;
@@ -79,8 +89,10 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
   function ancla(code){ return visible() && filas[code] || null; }
 
   function prelacionesHTML(cu){
-    let html = "<b>P:</b> " + (cu.p.length ? cu.p.map(esc).join(", ") + (cu.px ? " + " + esc(cu.px) : "") : esc(cu.px || "S/P"));
-    if (cu.co && cu.co.length) html += " · <b>Correquisito:</b> " + cu.co.map(esc).join(", ");
+    const pp = Vista.partesPrelacion(cu);
+    let html = "<b>P:</b> " + pp.codigos.map(esc).join(", ") + (pp.extra ? (pp.codigos.length ? " + " : "") + esc(pp.extra) : "");
+    if (pp.correquisitos.length) html += " · <b>Correquisito:</b> " + pp.correquisitos.map(esc).join(", ");
+    if (pp.nota) html += `<span class="lnt">${esc(pp.nota)}</span>`;
     return html;
   }
 

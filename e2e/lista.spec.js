@@ -50,6 +50,13 @@ test("a 390 px abre la lista, sin tablero, sin flechas y sin scroll horizontal",
   await expect(fila(page, libre).locator(".lest")).toHaveText(/Disponible/);
   await expect(fila(page, conPrelacion)).toHaveClass(/bloqueada/);
   await expect(fila(page, conPrelacion).locator(".lest")).toHaveText(/Bloqueada/);
+  await expect(fila(page, libre).locator(".lpre")).toHaveText("P: S/P");
+
+  // La nota propia de una materia (campo nt; Sistemas no tiene ninguna, Electrónica sí) también aparece
+  await page.goto("index.html#/eln");
+  await expect(page.locator("#hTitle")).toHaveText(/Electrónica/);
+  const conNota = await page.evaluate(() => CAREERS.eln.sem.flat().find(cu => cu.nt));
+  await expect(fila(page, conNota.c).locator(".lnt")).toHaveText(conNota.nt);
 });
 
 test("desde la lista se aprueba, se cursa, se pone nota y electiva, y el tablero coincide", async ({ page }) => {

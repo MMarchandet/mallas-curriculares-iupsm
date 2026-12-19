@@ -73,17 +73,14 @@ function openCareer(k){
 // Crea la tarjeta de una materia (sin eventos): nombre, código, horas, UC, prelaciones y correquisitos.
 function crearTarjeta(cu, A){
   const th = cu.ht + cu.hp + cu.hl;
-  let pre;
-  if (cu.p.length) {
-    pre = "<b>P:</b> " + cu.p.map(x=>`<span class="pill">${esc(x)}</span>`).join("") + (cu.px?` <b>+</b> ${esc(cu.px)}`:"");
-  } else {
-    pre = cu.px ? `<b>P:</b> ${esc(cu.px)}` : "<b>P:</b> S/P";
-  }
-  if (cu.co && cu.co.length){
+  const pill = x => `<span class="pill">${esc(x)}</span>`;
+  const pp = Vista.partesPrelacion(cu); // js/list-view.js
+  let pre = "<b>P:</b> " + pp.codigos.map(pill).join("") + (pp.extra ? (pp.codigos.length ? " <b>+</b> " : "") + esc(pp.extra) : "");
+  if (pp.correquisitos.length){
     pre += `<div class="co" title="Correquisito: se aprueba antes o junto con esta materia"><b>Correquisito:</b> ` +
-           cu.co.map(x=>`<span class="pill">${esc(x)}</span>`).join("") + `</div>`;
+           pp.correquisitos.map(pill).join("") + `</div>`;
   }
-  if (cu.nt) pre += `<div class="nt">${esc(cu.nt)}</div>`;
+  if (pp.nota) pre += `<div class="nt">${esc(pp.nota)}</div>`;
   const el = document.createElement("div");
   el.className = "card themed";
   el.dataset.code = cu.c;
