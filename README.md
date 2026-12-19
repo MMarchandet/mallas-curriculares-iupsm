@@ -4,7 +4,7 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 
 ## Qué incluye
 
-- 8 carreras: Ingeniería de Sistemas, Arquitectura (41), Civil (42), Eléctrica (43), Electrónica (44), Industrial (45), Mantenimiento Mecánico (46) y Diseño Industrial (48).
+- 8 carreras: Ingeniería de Sistemas (47), Arquitectura (41), Civil (42), Eléctrica (43), Electrónica (44), Industrial (45), Mantenimiento Mecánico (46) y Diseño Industrial (48).
 - Prelaciones conectadas con flechas y resaltado al seleccionar una materia. Los correquisitos (campo `co` en `js/data.js`: se aprueban antes o junto con la materia) se dibujan con líneas punteadas y no arrastran al desmarcar; el campo opcional `nt` muestra una nota en la tarjeta.
 - Marcado de materias aprobadas (una a una o por semestre) con contador de unidades de crédito.
 - Validación de prelaciones y de UC acumuladas: no permite aprobar una materia sin cumplir sus requisitos, e indica qué falta.
@@ -24,7 +24,7 @@ Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html
 
 ## Fuente de los datos
 
-Pensum oficial IUPSM, plan 2012-1, publicado en PDF: [42](http://www.psm.edu.ve/common/pensums/42.pdf) (Civil), [44](http://www.psm.edu.ve/common/pensums/44.pdf) (Electrónica), [45](http://www.psm.edu.ve/common/pensums/45.pdf) (Industrial), [46](http://www.psm.edu.ve/common/pensums/46.pdf) (Mantenimiento Mecánico) y [48](http://www.psm.edu.ve/common/pensums/48.pdf) (Diseño Industrial). Las prelaciones oficiales que se cruzan en el mismo semestre se modelan como correquisitos.
+Pensum oficial IUPSM, plan 2012-1, publicado en PDF: [42](http://www.psm.edu.ve/common/pensums/42.pdf) (Civil), [44](http://www.psm.edu.ve/common/pensums/44.pdf) (Electrónica), [45](http://www.psm.edu.ve/common/pensums/45.pdf) (Industrial), [46](http://www.psm.edu.ve/common/pensums/46.pdf) (Mantenimiento Mecánico) y [48](http://www.psm.edu.ve/common/pensums/48.pdf) (Diseño Industrial). Sistemas (47), Arquitectura (41) y Eléctrica (43) se verificaron con los pensums oficiales que publican las extensiones Mérida ([47](https://www.psmmerida.edu.ve/descargas/pensum/47.pdf), [41](https://www.psmmerida.edu.ve/descargas/pensum/41.pdf), [43](https://www.psmmerida.edu.ve/descargas/pensum/43.pdf)) y Porlamar ([47](https://www.psmporlamar.edu.ve/descargas/pensum/Pensum%20de%20Sistemas.pdf), [41](https://www.psmporlamar.edu.ve/descargas/pensum/Pensum%20de%20Arquitectura.pdf), [43](https://www.psmporlamar.edu.ve/descargas/pensum/Pensum%20de%20El%C3%A8ctrica.pdf)), porque el sitio principal no respondía; solo se corrigió lo que ambas extensiones publican igual. Las prelaciones oficiales que se cruzan en el mismo semestre se modelan como correquisitos.
 
 ## Estructura
 
