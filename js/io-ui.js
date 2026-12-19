@@ -1,5 +1,5 @@
-// Botones de exportar e importar el progreso (menú principal). Usa ProgresoIO (js/io.js) para validar
-// y las utilidades de ui.js (esc, toast, askConfirm, showMenu), por lo que se carga después de ui.js.
+// Botones de exportar e importar el progreso (menú principal). Usa ProgresoIO (js/io.js) y
+// Registro (js/record.js) para validar y las utilidades de ui.js (esc, toast, askConfirm, showMenu), por lo que se carga después de ui.js.
 (() => {
   const MAX_BYTES = 1024 * 1024;
   const msg = $("ioMsg");
@@ -7,11 +7,24 @@
   // Texto fijo y persistente (textContent: el contenido importado nunca se interpreta como HTML)
   function informar(texto){ msg.textContent = texto; }
 
+  // Cursando, notas y electivas guardados de una carrera, validados contra sus aprobadas.
+  // Devuelve {extra, descartes} (ver Registro.validarExtra); un error de lectura cuenta como descarte.
+  function extraGuardado(k, passed){
+    const leido = Progreso.loadExtra(k);
+    const r = Registro.validarExtra(Rules.buildIndex(CAREERS[k]), passed, leido.raw);
+    if (leido.error) r.descartes.push({codigo: null, motivo: leido.error});
+    return r;
+  }
+
   function exportar(){
-    const progreso = {};
-    let total = 0;
-    for (const k in CAREERS){ progreso[k] = Progreso.load(k); total += progreso[k].size; }
-    const json = JSON.stringify(ProgresoIO.exportar(CAREERS, progreso), null, 2);
+    const progreso = {}, extras = {};
+    let total = 0, cursando = 0, notas = 0;
+    for (const k in CAREERS){
+      progreso[k] = Progreso.load(k);
+      extras[k] = extraGuardado(k, progreso[k]).extra;
+      total += progreso[k].size; cursando += extras[k].cursando.size; notas += extras[k].notas.size;
+    }
+    const json = JSON.stringify(ProgresoIO.exportar(CAREERS, progreso, extras), null, 2);
     const url = URL.createObjectURL(new Blob([json], {type: "application/json"}));
     const a = document.createElement("a");
     a.href = url;
@@ -20,8 +33,9 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    informar("Progreso exportado: " + total + " materias aprobadas en " + Object.keys(CAREERS).length + " carreras.");
-    toast("Progreso exportado", "Se descargó un archivo JSON con tus " + total + " materias aprobadas.");
+    const detalle = total + " materias aprobadas, " + cursando + " en curso y " + notas + " notas";
+    informar("Progreso exportado: " + detalle + " en " + Object.keys(CAREERS).length + " carreras.");
+    toast("Progreso exportado", "Se descargó un archivo JSON con " + detalle + ".");
   }
 
   // Agrupa los descartes por carrera y motivo para mostrarlos como lista legible
@@ -41,21 +55,32 @@
 
   function aplicar(res){
     let importadas = 0;
+    const quitadasPrevias = [];
     for (const k in res.carreras){
-      if (!Progreso.save(k, new Set(res.carreras[k]))){
+      const passed = new Set(res.carreras[k]);
+      let extra = res.extras && res.extras[k];
+      if (!extra){
+        // Versión 1: el archivo no trae cursando, notas ni electivas; se conservan los guardados
+        // que sigan siendo válidos con las nuevas aprobadas y se avisa de los que no.
+        const r = extraGuardado(k, passed);
+        r.descartes.forEach(d => quitadasPrevias.push({carrera: k, codigo: d.codigo, motivo: "dato previo quitado: " + d.motivo}));
+        extra = Registro.serializar(r.extra);
+      }
+      if (!Progreso.save(k, passed) || !Progreso.saveExtra(k, extra)){
         toast("No se pudo guardar el progreso importado", "El navegador bloqueó el almacenamiento local.", "err");
         return;
       }
       importadas += res.carreras[k].length;
     }
-    const lineas = resumenDescartes(res.descartes);
+    const lineas = resumenDescartes(res.descartes.concat(quitadasPrevias));
     if (res.ignoradas.length) lineas.push("Carreras desconocidas ignoradas: " + res.ignoradas.slice(0, 5).join(", ") + (res.ignoradas.length > 5 ? ", …" : ""));
-    const nDesc = res.descartes.length;
+    const nDesc = res.descartes.length + quitadasPrevias.length;
     informar("Importadas " + importadas + " materias." + (lineas.length ? " Avisos: " + lineas.join(" · ") : ""));
     showMenu();
     toast(nDesc || res.ignoradas.length ? "Importación con avisos" : "Progreso importado",
       "Se importaron <b>" + importadas + "</b> materias aprobadas" +
-        (nDesc ? " y se descartaron <b>" + nDesc + "</b>:" : "."),
+        (res.version === 1 ? " (archivo de la versión 1, sin cursando ni notas)" : "") +
+        (nDesc ? " y se descartaron <b>" + nDesc + "</b> datos:" : "."),
       nDesc || res.ignoradas.length ? "warn" : "", lineas);
   }
 
@@ -66,11 +91,17 @@
     const res = ProgresoIO.validar(CAREERS, Rules, data);
     if (res.error){ toast("No se pudo importar", esc(res.error), "err"); informar("Importación fallida: " + res.error); return; }
     // Si va a reemplazar progreso existente de alguna carrera del archivo, se pide confirmación
-    const existentes = Object.keys(res.carreras).filter(k => Progreso.load(k).size > 0);
+    const existentes = Object.keys(res.carreras).filter(k => {
+      const passed = Progreso.load(k);
+      return passed.size > 0 || Registro.tieneDatos(extraGuardado(k, passed).extra);
+    });
     if (existentes.length){
       askConfirm("¿Sobrescribir tu progreso?",
         "El archivo reemplazará el progreso actual de: " + existentes.map(k => CAREERS[k].title).join(", ") +
-        ". Las carreras que el archivo no incluye no se tocan.",
+        (res.version === 1
+          ? ". Es un archivo de la versión 1: reemplaza las aprobadas y conserva tus materias en curso, notas y electivas que sigan siendo válidas."
+          : " (aprobadas, en curso, notas y electivas).") +
+        " Las carreras que el archivo no incluye no se tocan.",
         "Sí, importar", () => aplicar(res));
     } else aplicar(res);
   }
