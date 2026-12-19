@@ -141,7 +141,7 @@ arq: {
  ],
  [
   {c:"4101253",n:"Taller de diseño III",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4102232","4101252","4101232"]},
-  {c:"4102233",n:"Teoría de la forma",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101252"]},
+  {c:"4102233",n:"Teoría de la forma",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101252","4102232"]},
   {c:"4101233",n:"Estructuras I",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4101242"]},
   {c:"4101243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4101242"]},
   {c:"4101223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4101122"]},
@@ -184,7 +184,7 @@ arq: {
  ],
  [
   {c:"4101358",n:"Taller de diseño VIII",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4101357","4103337"]},
-  {c:"4101438",n:"Conservación y restauración de monumentos",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101357"]},
+  {c:"4101438",n:"Conservación y restauración de monumentos",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101357","4101235","4102337"]},
   {c:"4102338",n:"Historia de la tecnología",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4102337","4101357"]},
   {c:"4101338",n:"Electiva VI",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"140 UC"},
   {c:"4100008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4100007"]}
