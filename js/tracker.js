@@ -1,6 +1,6 @@
-// Barra de progreso de la carrera abierta: UC y materias aprobadas, porcentaje, índice académico,
-// contador de materias en curso y el botón Reiniciar (con confirmación). Tras cada cambio repinta
-// también la planificación (js/plan-ui.js). El reinicio vacía `passed` y reasigna `extra` (js/state.js).
+// Barra de progreso de la carrera abierta: UC y materias aprobadas, porcentaje, índice académico y
+// contador de materias en curso. Tras cada cambio repinta también la planificación (js/plan-ui.js).
+// Solo pinta: lee el estado compartido y no lo modifica (el botón Reiniciar está en js/actions.js).
 function updateTracker(){
   const C = CAREERS[current];
   let uc = 0, n = 0;
@@ -17,21 +17,3 @@ function updateTracker(){
   $("cuCount").textContent = cur.n + " cursando · " + cur.uc + " UC";
   renderPlan();
 }
-
-function doReset(){
-  passed.clear();
-  extra = Registro.vacio();
-  refresh();
-  toast("Progreso reiniciado", "Se borraron las materias aprobadas y en curso, las notas y los nombres de electivas de esta carrera.");
-}
-$("tReset").addEventListener("click", (e) => {
-  e.stopPropagation();
-  if (!passed.size && !Registro.tieneDatos(extra)){
-    toast("No hay nada que reiniciar", "Todavía no has marcado materias en esta carrera.");
-    return;
-  }
-  askConfirm("¿Reiniciar tu progreso?",
-    "Se borrarán las " + passed.size + " materias aprobadas, " + extra.cursando.size + " en curso, " + extra.notas.size +
-    " notas y " + extra.electivas.size + " nombres de electivas de " + CAREERS[current].title + ". Esta acción no afecta a las demás carreras.",
-    "Sí, reiniciar", doReset);
-});

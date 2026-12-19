@@ -56,8 +56,8 @@ js/state.js       Estado compartido de la carrera abierta (ver más abajo)
 js/progress-ui.js Carga y guardado del progreso de la carrera abierta, con sus avisos
 js/wires.js       Flechas SVG de prelaciones y correquisitos, resaltado y materia fijada (pin/unpin)
 js/plan-ui.js     Interfaz de la ruta crítica y del simulador de semestre
-js/actions.js     Acciones de registro: aprobar, cursar o quitar materias y semestres, nota, electiva y avisos de cascada
-js/tracker.js     Barra de progreso (UC, materias, índice, en curso) y botón Reiniciar
+js/actions.js     Acciones de registro: aprobar, cursar o quitar materias y semestres, nota, electiva, reiniciar y avisos de cascada
+js/tracker.js     Barra de progreso (UC, materias, índice, en curso); solo pinta
 js/menu.js        Menú de carreras con su avance y botón "Volver al menú"
 js/legend.js      Leyenda de áreas y estados de la carrera abierta
 js/board.js       Tablero de la carrera: columnas, tarjetas y sus eventos, y estado visual de cada tarjeta
@@ -77,8 +77,8 @@ El único estado global se declara en `js/state.js`; cada variable tiene un due�
 | `current` | id de la carrera abierta | `openCareer` (`board.js`) |
 | `byCode` | código → `{data, el, main}` de cada tarjeta | `openCareer` (`board.js`) |
 | `idx` | índice de prelaciones (`Rules.buildIndex`) | `openCareer` (`board.js`) |
-| `passed` | `Set` de materias aprobadas | lo asigna `openCareer`; lo modifican `actions.js` (aprobar, quitar, semestre) y `tracker.js` (reiniciar) |
-| `extra` | materias en curso, notas y electivas (`Registro`) | lo asigna `cargarExtra` (`progress-ui.js`); lo modifican `actions.js` y `tracker.js` (reiniciar) |
+| `passed` | `Set` de materias aprobadas | lo asigna y depura `openCareer` (`board.js`, con `Rules.cleanPassed`); lo modifican solo las acciones de `actions.js` (`setEstado`, `alternarSemestre` y `doReset`) |
+| `extra` | materias en curso, notas y electivas (`Registro`) | lo asigna `cargarExtra` (`progress-ui.js`) al abrir la carrera; lo modifican solo las acciones de `actions.js` (`setEstado`, `setNota`, `setElectiva`, `alternarSemestre`; `doReset` lo reasigna) |
 | `pinned` | código de la materia fijada o `null` | solo `wires.js` (`pin`, `unpin`, `reiniciarResaltado`) |
 
 El resto del estado es privado de su archivo: las flechas dibujadas (`paths`, `wires.js`), las columnas de semestre (`semCols`, `board.js`), la ruta crítica y el simulador (`critOn`, `simSel`, `plan-ui.js`; se reinician con `reiniciarPlan` al abrir una carrera), el temporizador del toast (`toast.js`), el callback del modal (`confirm.js`) y el aviso único de guardado fallido (`progress-ui.js`).

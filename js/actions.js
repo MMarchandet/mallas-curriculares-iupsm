@@ -1,5 +1,5 @@
 // Acciones de registro sobre la carrera abierta: aprobar, cursar o quitar una materia o un semestre,
-// nota y nombre de la electiva, con sus avisos (bloqueo y cascada al desmarcar). Las reglas son de
+// nota y nombre de la electiva, y reiniciar la carrera, con sus avisos (bloqueo y cascada al desmarcar). Las reglas son de
 // Rules y Registro (js/rules.js, js/record.js); aquí se aplican, se avisa y se repinta y guarda.
 // Modifica `passed` y `extra` (js/state.js).
 // Repinta todo tras un cambio y guarda; `foco` es el control del panel que debe recuperar el foco.
@@ -108,3 +108,22 @@ function alternarSemestre(codes){
   }
   refresh();
 }
+
+// Botón Reiniciar de la barra de progreso: borra, tras confirmar, todo el registro de la carrera abierta
+function doReset(){
+  passed.clear();
+  extra = Registro.vacio();
+  refresh();
+  toast("Progreso reiniciado", "Se borraron las materias aprobadas y en curso, las notas y los nombres de electivas de esta carrera.");
+}
+$("tReset").addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (!passed.size && !Registro.tieneDatos(extra)){
+    toast("No hay nada que reiniciar", "Todavía no has marcado materias en esta carrera.");
+    return;
+  }
+  askConfirm("¿Reiniciar tu progreso?",
+    "Se borrarán las " + passed.size + " materias aprobadas, " + extra.cursando.size + " en curso, " + extra.notas.size +
+    " notas y " + extra.electivas.size + " nombres de electivas de " + CAREERS[current].title + ". Esta acción no afecta a las demás carreras.",
+    "Sí, reiniciar", doReset);
+});
