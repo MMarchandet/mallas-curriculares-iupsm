@@ -1,6 +1,6 @@
 // Servidor estático mínimo para las pruebas E2E (solo módulos de Node, sin dependencias).
 // Imita GitHub Pages: sirve el sitio bajo /mallas-curriculares-iupsm/ y solo lo que publica
-// .github/workflows/ci.yml (index.html, css/, js/, img/); todo lo demás responde 404.
+// .github/workflows/ci.yml (index.html, manifest.webmanifest, css/, js/, img/); todo lo demás responde 404.
 // Uso: node serve.js [puerto]   (por defecto 4173)
 "use strict";
 const http = require("node:http");
@@ -10,7 +10,7 @@ const path = require("node:path");
 const BASE = "/mallas-curriculares-iupsm/";
 const RAIZ = path.resolve(__dirname, "..");
 // Lo mismo que copia el paso "Preparar sitio" de ci.yml
-const PUBLICADO = ["index.html", "css", "js", "img"];
+const PUBLICADO = ["index.html", "manifest.webmanifest", "css", "js", "img"];
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
