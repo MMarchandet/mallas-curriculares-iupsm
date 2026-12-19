@@ -1,10 +1,10 @@
 // Uso sin conexión (sw.js y js/pwa.js) en un navegador real.
 // - http: el service worker toma el control, la app abre una carrera sin red, y una versión nueva
 //   de sw.js muestra el aviso "Hay una versión nueva · Recargar" y al pulsarlo se usa la caché nueva;
+//   con red lenta tras un despliegue la página nunca mezcla archivos de dos versiones;
 //   la salida de emergencia (EMERGENCIA = true) deja la página sin service worker ni cachés.
 // - file: no se registra ningún service worker y no hay errores.
-// No prueba la espera de 3 s de la red lenta ni la caché HTTP de GitHub Pages; la lista de precarga
-// la comprueba test/sw.test.js.
+// No prueba la caché HTTP de GitHub Pages; la lista de precarga la comprueba test/sw.test.js.
 "use strict";
 const { test, expect } = require("./vigilancia.js");
 
@@ -93,6 +93,57 @@ test("la salida de emergencia borra las cachés, quita el service worker y recar
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
   await expect(page.locator("#toast")).not.toContainText("Hay una versión nueva");
   expect(cargas, "se recarga una sola vez").toBe(1);
+});
+
+// Versiones que ejecuta la página: la del HTML y la de cada script (serve.js las marca según e2e-sw-version)
+function versionesEjecutadas(page) {
+  return page.evaluate(() => {
+    const scripts = document.querySelectorAll("script[src]").length;
+    const js = Object.values(window.__e2eVersiones || {});
+    const html = document.querySelector('meta[name="e2e-version"]')?.content;
+    return { versiones: [...new Set([html, ...js])].sort(), scriptsMarcados: js.length === scripts };
+  });
+}
+
+test("con red lenta tras un despliegue la página ejecuta una sola versión, antes y después de Recargar, con y sin conexión", async ({ page, context, baseURL }, info) => {
+  soloHttp(info);
+  test.slow(); // la versión nueva tarda en instalarse: un script suyo llega con retraso
+  const cookie = (name, value) => context.addCookies([{ name, value, url: baseURL }]);
+  const unaVersion = v => ({ versiones: [v], scriptsMarcados: true });
+
+  await cookie("e2e-sw-version", "uno");
+  await page.goto("index.html#/sis");
+  await esperarControl(page);
+  await page.reload();
+  expect(await versionesEjecutadas(page)).toEqual(unaVersion("uno"));
+
+  // Despliegue de la versión "dos" con js/toast.js lento: la página abierta sigue entera en "uno"
+  await cookie("e2e-sw-version", "dos");
+  await cookie("e2e-lento", "toast");
+  await page.reload();
+  await expect(page.locator("#board .card").first()).toBeVisible();
+  expect(await versionesEjecutadas(page)).toEqual(unaVersion("uno"));
+  // El aviso llega cuando termina la precarga de "dos", que espera al script lento
+  await expect(page.locator("#toast")).toContainText("Hay una versión nueva", { timeout: 20000 });
+
+  // Sin conexión, antes de Recargar: sigue entera en "uno"
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator("#board .card").first()).toBeVisible();
+  expect(await versionesEjecutadas(page)).toEqual(unaVersion("uno"));
+
+  // Con conexión, Recargar pasa entera a "dos"
+  await context.setOffline(false);
+  await page.reload();
+  await expect(page.locator("#toast")).toContainText("Hay una versión nueva");
+  await page.locator("#toast").getByRole("button", { name: "Recargar" }).click();
+  await expect.poll(() => versionesEjecutadas(page).catch(() => null)).toEqual(unaVersion("dos"));
+
+  // Sin conexión, después de Recargar: sigue entera en "dos"
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator("#board .card").first()).toBeVisible();
+  expect(await versionesEjecutadas(page)).toEqual(unaVersion("dos"));
 });
 
 test("por file:// no se registra ningún service worker y no hay errores", async ({ page, context }, info) => {

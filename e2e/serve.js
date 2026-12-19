@@ -35,35 +35,55 @@ function resolverArchivo(pathname) {
   return archivo;
 }
 
-// Solo para pruebas (playwright.config.js pone E2E_SW_COOKIES=1), para simular un despliegue sin tocar sw.js:
-// - la cookie e2e-sw-version=<v> reemplaza la VERSION de sw.js, como hace el despliegue con el SHA;
-// - la cookie e2e-sw-emergencia=1 publica la salida de emergencia (EMERGENCIA = true).
+// Solo para pruebas (playwright.config.js pone E2E_SW_COOKIES=1), para simular despliegues sin tocar archivos:
+// - la cookie e2e-sw-version=<v> reemplaza la VERSION de sw.js, como hace el despliegue con el SHA, y marca
+//   cada archivo con esa versión: index.html con <meta name="e2e-version"> y cada js/*.js con
+//   window.__e2eVersiones["js/<archivo>"], para comprobar que la página ejecuta una sola versión;
+// - la cookie e2e-sw-emergencia=1 publica la salida de emergencia (EMERGENCIA = true);
+// - la cookie e2e-lento=<archivo de js/ sin .js> retrasa ese archivo RETRASO_LENTO_MS (red lenta).
 // Las cookies son de cada contexto del navegador, así que dos pruebas en paralelo no se pisan.
 const SW_POR_COOKIE = process.env.E2E_SW_COOKIES === "1";
 const ARCHIVO_SW = path.join(RAIZ, "sw.js");
+const ARCHIVO_INDEX = path.join(RAIZ, "index.html");
+const CARPETA_JS = path.join(RAIZ, "js");
+const RETRASO_LENTO_MS = 4500;
 
 function cookie(req, nombre) {
   const m = new RegExp(`(?:^|;\\s*)${nombre}=([A-Za-z0-9_-]+)`).exec(req.headers.cookie || "");
   return m ? m[1] : null;
 }
 
-// Devuelve los reemplazos que piden las cookies, o null si sw.js se sirve tal cual
-function cambiosSw(req) {
+// Devuelve cómo cambiar el archivo según las cookies, o null si se sirve tal cual
+function cambiosDePrueba(req, archivo) {
   const version = cookie(req, "e2e-sw-version");
   const emergencia = cookie(req, "e2e-sw-emergencia") === "1";
-  if (!version && !emergencia) return null;
-  return texto => {
-    if (version) texto = texto.replace(/^const VERSION = "dev";(?=\r?$)/m, `const VERSION = "${version}";`);
-    if (emergencia) texto = texto.replace(/^const EMERGENCIA = false;(?=\r?$)/m, "const EMERGENCIA = true;");
-    return texto;
-  };
+  if (archivo === ARCHIVO_SW && (version || emergencia)) {
+    return texto => {
+      if (version) texto = texto.replace(/^const VERSION = "dev";(?=\r?$)/m, `const VERSION = "${version}";`);
+      if (emergencia) texto = texto.replace(/^const EMERGENCIA = false;(?=\r?$)/m, "const EMERGENCIA = true;");
+      return texto;
+    };
+  }
+  if (!version) return null;
+  if (archivo === ARCHIVO_INDEX) return texto => texto.replace("<head>", `<head>\n<meta name="e2e-version" content="${version}">`);
+  if (path.dirname(archivo) === CARPETA_JS && archivo.endsWith(".js")) {
+    const clave = "js/" + path.basename(archivo);
+    return texto => `${texto}\n;(window.__e2eVersiones = window.__e2eVersiones || {})[${JSON.stringify(clave)}] = ${JSON.stringify(version)};\n`;
+  }
+  return null;
 }
 
-function responderSwCambiado(req, res, cambiar) {
-  fs.readFile(ARCHIVO_SW, "utf8", (err, texto) => {
+function retrasoDePrueba(req, archivo) {
+  const lento = cookie(req, "e2e-lento");
+  return lento && archivo === path.join(CARPETA_JS, lento + ".js") ? RETRASO_LENTO_MS : 0;
+}
+
+function responderCambiado(req, res, archivo, cambiar) {
+  fs.readFile(archivo, "utf8", (err, texto) => {
     if (err) return responder404(res);
     const cuerpo = Buffer.from(cambiar(texto));
-    res.writeHead(200, { "Content-Type": MIME[".js"], "Content-Length": cuerpo.length, "Cache-Control": "no-store" });
+    const tipo = MIME[path.extname(archivo).toLowerCase()];
+    res.writeHead(200, { "Content-Type": tipo, "Content-Length": cuerpo.length, "Cache-Control": "no-store" });
     res.end(req.method === "HEAD" ? undefined : cuerpo);
   });
 }
@@ -82,8 +102,15 @@ const servidor = http.createServer((req, res) => {
   }
   const archivo = resolverArchivo(pathname);
   if (!archivo) return responder404(res);
-  const cambiar = SW_POR_COOKIE && archivo === ARCHIVO_SW ? cambiosSw(req) : null;
-  if (cambiar) return responderSwCambiado(req, res, cambiar);
+  if (SW_POR_COOKIE) {
+    const cambiar = cambiosDePrueba(req, archivo);
+    const responder = () => cambiar ? responderCambiado(req, res, archivo, cambiar) : servirArchivo(req, res, archivo);
+    return void setTimeout(responder, retrasoDePrueba(req, archivo));
+  }
+  servirArchivo(req, res, archivo);
+});
+
+function servirArchivo(req, res, archivo) {
   fs.stat(archivo, (err, info) => {
     if (err || !info.isFile()) return responder404(res);
     const tipo = MIME[path.extname(archivo).toLowerCase()] || "application/octet-stream";
@@ -91,7 +118,7 @@ const servidor = http.createServer((req, res) => {
     if (req.method === "HEAD") return res.end();
     fs.createReadStream(archivo).pipe(res);
   });
-});
+}
 
 const puerto = Number(process.argv[2]) || 4173;
 servidor.listen(puerto, "127.0.0.1", () => {

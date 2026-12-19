@@ -1,12 +1,14 @@
 // Service worker: permite abrir el sitio sin conexión. Solo se registra por http(s) (ver js/pwa.js).
 // Las rutas son relativas a este archivo, así que funciona igual en la raíz o bajo /mallas-curriculares-iupsm/.
-// Estrategia:
+// Estrategia: la página ejecuta siempre una sola versión, la del service worker activo.
 // - Precarga: al instalarse guarda en la caché mallas-<VERSION> todo lo que carga index.html.
-// - HTML, navegación, js, css y el manifiesto: red primero; si la red falla o tarda más de ESPERA_RED_MS
-//   se responde con la copia guardada (y si no hay copia se sigue esperando a la red).
-// - Imágenes: caché primero; lo que no está se pide a la red y se guarda.
-// - Otros orígenes y lo que queda fuera del alcance: no se interceptan.
-// Una versión nueva se instala y queda esperando hasta que la persona pulsa "Recargar" en el aviso (js/pwa.js).
+// - Lo precargado (y la navegación a la raíz o a index.html): caché primero, desde la caché de esta versión.
+//   Nunca se mezcla con archivos de la red de otra versión, con o sin conexión.
+// - Lo demás del mismo origen y dentro del alcance: red, con respaldo a la caché de esta versión.
+// - Otros orígenes, fuera del alcance o lo que no es GET: no se intercepta.
+// Una versión nueva se instala aparte y queda esperando: el cambio solo ocurre cuando la persona pulsa
+// "Recargar" en el aviso (js/pwa.js) o al cerrar todas las pestañas de la app y volver a abrirla.
+// La primera visita (todavía sin service worker) se carga de la red.
 "use strict";
 
 // El despliegue (.github/workflows/ci.yml) reemplaza "dev" por el SHA del commit publicado.
@@ -17,7 +19,6 @@ const VERSION = "dev";
 const EMERGENCIA = false;
 const PREFIJO_CACHE = "mallas-";
 const CACHE = PREFIJO_CACHE + VERSION;
-const ESPERA_RED_MS = 3000;
 const PAGINA = "index.html";
 
 // Todo lo que pide index.html al abrirse. test/sw.test.js comprueba que no falte nada y que exista.
@@ -99,50 +100,50 @@ self.addEventListener("message", event => {
   if (event.data === "saltar-espera") self.skipWaiting();
 });
 
+// Solo el service worker activo recibe fetch, así que CACHE es siempre la caché de la versión activa
 self.addEventListener("fetch", event => {
   const pedido = event.request;
   if (EMERGENCIA || pedido.method !== "GET") return;
   if (!pedido.url.startsWith(self.registration.scope)) return; // otro origen o fuera del alcance
-  if (pedido.destination === "image") {
-    event.respondWith(cachePrimero(pedido));
-  } else {
-    event.respondWith(redPrimero(pedido, event));
-  }
+  const precargada = urlPrecargada(pedido.url);
+  event.respondWith(precargada ? desdeLaPrecarga(precargada, pedido) : redConRespaldo(pedido, event));
 });
 
-// Guarda una copia solo de respuestas completas y del propio origen
+let precargadas = null;
+// URL de la copia precargada que corresponde al pedido (sin ?búsqueda ni #hash), o null si no se precargó.
+// La raíz del alcance ("./") es index.html, como en GitHub Pages.
+function urlPrecargada(url) {
+  if (!precargadas) precargadas = new Set(PRECARGA.map(enAlcance));
+  const limpia = new URL(url);
+  limpia.search = "";
+  limpia.hash = "";
+  if (limpia.href === self.registration.scope) return enAlcance(PAGINA);
+  return precargadas.has(limpia.href) ? limpia.href : null;
+}
+
+// Si faltara la copia (caché borrada a mano), se pide a la red sin guardarla, para no mezclar versiones
+function desdeLaPrecarga(url, pedido) {
+  return caches.open(CACHE)
+    .then(cache => cache.match(url))
+    .then(copia => copia || fetch(pedido));
+}
+
+// Lo no precargado: red, y si falla, la copia que se guardó antes en la caché de esta versión
+function redConRespaldo(pedido, event) {
+  return fetch(pedido).then(res => {
+    event.waitUntil(guardar(pedido, res));
+    return res;
+  }, () => caches.open(CACHE)
+    .then(cache => cache.match(pedido, { ignoreSearch: true }))
+    // Sin copia, la página ve el mismo error de red que vería sin service worker
+    .then(copia => copia || Response.error()));
+}
+
+// Guarda una copia solo de respuestas completas y del propio origen, y solo si esta versión sigue activa
+// (una respuesta que llega después de pasar a la versión nueva no debe recrear la caché vieja)
 function guardar(pedido, respuesta) {
   if (!respuesta.ok || respuesta.type !== "basic") return Promise.resolve();
+  if (self.serviceWorker && self.registration.active !== self.serviceWorker) return Promise.resolve();
   const copia = respuesta.clone();
   return caches.open(CACHE).then(cache => cache.put(pedido, copia));
-}
-
-// Copia guardada del pedido; una navegación sin copia propia (p. ej. "./") usa la de index.html
-function copiaGuardada(pedido) {
-  return caches.open(CACHE)
-    .then(cache => cache.match(pedido, { ignoreSearch: true })
-      .then(copia => copia || (pedido.mode === "navigate" ? cache.match(enAlcance(PAGINA)) : undefined)));
-}
-
-function redPrimero(pedido, event) {
-  const red = fetch(pedido);
-  event.waitUntil(red.then(res => guardar(pedido, res)).catch(() => { /* sin red: ya se respondió con la copia */ }));
-  return new Promise(resolve => {
-    let respondido = false;
-    const responder = res => { if (!respondido) { respondido = true; clearTimeout(reloj); resolve(res); } };
-    const reloj = setTimeout(() => {
-      copiaGuardada(pedido).then(copia => { if (copia) responder(copia); });
-    }, ESPERA_RED_MS);
-    red.then(responder, () => {
-      // Sin copia, la página ve el mismo error de red que vería sin service worker
-      copiaGuardada(pedido).then(copia => responder(copia || Response.error()));
-    });
-  });
-}
-
-function cachePrimero(pedido) {
-  return copiaGuardada(pedido).then(copia => copia || fetch(pedido).then(res => {
-    guardar(pedido, res);
-    return res;
-  }));
 }

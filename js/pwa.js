@@ -1,12 +1,13 @@
 // Uso sin conexión: registra el service worker (sw.js) y avisa cuando hay una versión nueva.
-// Solo por http(s): por file:// los service workers no existen, así que aquí no se hace nada.
+// Solo por http(s): por file:// no se pueden registrar service workers, así que aquí no se hace nada.
 // Usa toast de js/toast.js y $ de js/dom.js (solo al mostrar el aviso). Se carga al final, después de nav.js.
 (function(){
   if (!/^https?:$/.test(location.protocol) || !("serviceWorker" in navigator)) return;
 
   let recargaPedida = false;
 
-  // La versión nueva espera hasta que la persona pulsa "Recargar": así no cambia el código con la página abierta
+  // La versión nueva queda esperando: hasta que la persona pulsa "Recargar" (o cierra todas las pestañas de la app),
+  // cada carga sale entera de la caché de la versión activa (sw.js), así que nunca se mezclan archivos de dos versiones
   function avisarVersionNueva(reg){
     toast("Hay una versión nueva", '<button type="button" id="pwaRecargar">Recargar</button>', null, null, { fijo: true });
     $("pwaRecargar").addEventListener("click", () => {
