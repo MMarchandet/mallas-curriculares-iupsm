@@ -64,6 +64,7 @@ js/board.js       Tablero de la carrera: columnas, tarjetas y sus eventos, y est
 js/record-ui.js   Panel de acciones de la materia fijada (Aprobar, Cursando, Quitar, nota y electiva)
 img/              Imagen para compartir (og.png), favicon (icon.svg) e icono de iOS (apple-touch-icon.png)
 test/             Pruebas con el runner integrado de Node
+e2e/              Pruebas E2E con Playwright (paquete aparte, no se publica)
 ```
 
 `theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. Los demás son scripts clásicos con `defer` (sin módulos, para que funcione desde `file://`) que comparten el ámbito global, y el orden de carga en `index.html` importa: primero la lógica pura y los datos (`data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`); después la interfaz (`dom.js`, `toast.js`, `confirm.js`, `state.js`, `progress-ui.js`, `wires.js`, `plan-ui.js`, `actions.js`, `tracker.js`, `menu.js`, `legend.js`, `board.js`, `record-ui.js`, `io-ui.js`) y al final `nav.js`, que abre la vista inicial. `dom.js` va antes que el resto de la interfaz porque varios archivos usan `$` al cargarse para enganchar sus botones; `state.js` necesita `Registro` (`record.js`). Entre los archivos de la interfaz las llamadas cruzadas (por ejemplo, `board.js` llama a `pin` de `wires.js` y `wires.js` a `renderActs` de `actions.js`) ocurren solo en respuesta a eventos o desde `nav.js`, cuando ya está todo cargado.
@@ -100,6 +101,22 @@ node --test
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
 - `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento reservado, ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse`, una ruta por cada carrera real y que el título base coincide con el de `index.html`.
+
+### Pruebas E2E (navegador real)
+
+Viven en `e2e/`, un paquete aparte que no se publica en GitHub Pages ni se ejecuta en CI. Sus archivos se llaman `*.spec.js`, así que `node --test` no los recoge. Usan el Google Chrome instalado en el equipo (no descargan navegadores). Desde la raíz del repositorio:
+
+```
+cd e2e
+npm ci
+npm test
+```
+
+Cada prueba corre en dos proyectos: `file` abre `index.html` por `file://` y `http` sirve el sitio con `e2e/serve.js` (servidor estático sin dependencias) bajo `/mallas-curriculares-iupsm/`, como GitHub Pages, y solo con lo que publica el workflow. Para correr uno solo: `npx playwright test --project=file`. El puerto por defecto es 4173; se cambia con la variable `E2E_PORT`.
+
+- `e2e/smoke.spec.js` comprueba el cableado: el menú muestra las 8 carreras, abrir Sistemas desde el menú muestra todas sus tarjetas y Atrás vuelve al menú, y el enlace directo `#/sis` abre la carrera; en todas, sin errores de consola, excepciones, peticiones fallidas ni respuestas 404. Las reglas se prueban en `test/`.
+
+Dependencia: `@playwright/test` 1.65.2 (devDependency de `e2e/`, versión exacta con `package-lock.json`). Es la versión estable más reciente con al menos dos semanas publicada al añadirla (salió el 1 de diciembre de 2026), para no adoptar una recién lanzada sin margen para correcciones.
 
 ## Autor
 
