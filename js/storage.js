@@ -34,6 +34,11 @@ const Progreso = {
       return {raw: null, error: "no se pudieron leer los datos de cursando, notas y electivas (están dañados o el navegador bloqueó el acceso)"};
     }
   },
+  // Errores de lectura de las dos claves de una carrera (vacío si ambas se leen bien o no existen).
+  // Sirve para tratar los datos ilegibles como progreso existente y avisar de ellos.
+  erroresLectura(k){
+    return [this.load(k).error, this.loadExtra(k).error].filter(Boolean);
+  },
   // `extra` en forma serializable (Registro.serializar). Devuelve true si se pudo guardar.
   saveExtra(k, extra){
     try { localStorage.setItem(this.keyExtra(k), JSON.stringify(extra)); return true; }

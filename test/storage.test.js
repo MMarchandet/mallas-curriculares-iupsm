@@ -60,3 +60,11 @@ test('save y saveExtra escriben en claves separadas y avisan si fallan', () => {
   assert.equal(Progreso.save('sis', new Set()), false);
   assert.equal(Progreso.saveExtra('sis', {}), false);
 });
+
+test('erroresLectura reúne los errores de las dos claves', () => {
+  usar(memoria({ 'iupsm-passed-a': '["X"]', 'iupsm-extra-a': '{}', 'iupsm-extra-b': '{malo', 'iupsm-passed-c': '{malo', 'iupsm-extra-c': '{malo' }));
+  assert.deepEqual(Progreso.erroresLectura('a'), []);
+  assert.deepEqual(Progreso.erroresLectura('z'), []);
+  assert.equal(Progreso.erroresLectura('b').length, 1);
+  assert.equal(Progreso.erroresLectura('c').length, 2);
+});

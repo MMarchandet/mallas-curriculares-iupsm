@@ -79,10 +79,13 @@
     for (const k in res.carreras){
       const passed = new Set(res.carreras[k]);
       let extra = res.extras && res.extras[k];
+      // Lo guardado que no se podía leer se reemplaza: se informa, nunca en silencio
+      Progreso.erroresLectura(k).forEach(e => quitadasPrevias.push({carrera: k, codigo: null, motivo: "dato previo ilegible reemplazado: " + e}));
       if (!extra){
         // Versión 1: el archivo no trae cursando, notas ni electivas; se conservan los guardados
-        // que sigan siendo válidos con las nuevas aprobadas y se avisa de los que no.
-        const r = extraGuardado(k, passed);
+        // que sigan siendo válidos con las nuevas aprobadas y se avisa de los que no
+        // (el error de lectura ya se informó arriba).
+        const r = Registro.validarExtra(Rules.buildIndex(CAREERS[k]), passed, Progreso.loadExtra(k).raw);
         r.descartes.forEach(d => quitadasPrevias.push({carrera: k, codigo: d.codigo, motivo: "dato previo quitado: " + d.motivo}));
         extra = Registro.serializar(r.extra);
       }
@@ -111,9 +114,11 @@
     if (res.error){ toast("No se pudo importar", esc(res.error), "err"); informar("Importación fallida: " + res.error); return; }
     // Si va a reemplazar progreso existente de alguna carrera del archivo, se pide confirmación
     const existentes = Object.keys(res.carreras).filter(k => {
-      // Datos ilegibles también cuentan como progreso existente: no se sobrescriben sin preguntar
-      const leido = Progreso.load(k);
-      return leido.error || leido.passed.size > 0 || Registro.tieneDatos(extraGuardado(k, leido.passed).extra);
+      // Datos ilegibles (aprobadas o en curso/notas/electivas) también cuentan como progreso existente:
+      // no se sobrescriben sin preguntar
+      if (Progreso.erroresLectura(k).length) return true;
+      const passed = Progreso.load(k).passed;
+      return passed.size > 0 || Registro.tieneDatos(extraGuardado(k, passed).extra);
     });
     if (existentes.length){
       askConfirm("¿Sobrescribir tu progreso?",
