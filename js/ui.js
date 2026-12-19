@@ -1,6 +1,5 @@
-let current = null, byCode = {}, idx = {byCode:{}, dependents:{}}, paths = [], pinned = null, passed = new Set(), semCols = [];
-// Materias en curso, notas y nombres de electivas de la carrera abierta (ver js/record.js)
-let extra = Registro.vacio();
+// El estado compartido (current, byCode, idx, passed, extra, pinned) se declara en js/state.js
+let paths = [], semCols = [];
 
 let saveWarned = false;
 function savePassed(){
