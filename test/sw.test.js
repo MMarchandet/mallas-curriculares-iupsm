@@ -68,6 +68,11 @@ test('sw.js tiene la salida de emergencia en una constante booleana', () => {
   assert.match(leer('sw.js'), /^const EMERGENCIA = (false|true);\r?$/m);
 });
 
+test('la precarga y la búsqueda de versiones nuevas no usan la caché HTTP del navegador', () => {
+  assert.match(leer('sw.js'), /new Request\(enAlcance\(ruta\), \{ cache: "reload" \}\)/);
+  assert.match(leer('js/pwa.js'), /register\("sw\.js", \{ updateViaCache: "none" \}\)/);
+});
+
 test('el manifiesto se abre en la raíz del sitio, con alcance relativo e iconos de 192 y 512', () => {
   assert.equal(MANIFIESTO.start_url, './');
   assert.equal(MANIFIESTO.scope, './');

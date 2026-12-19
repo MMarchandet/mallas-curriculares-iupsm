@@ -67,7 +67,8 @@
   }
 
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").then(vigilar).catch(err => {
+    // updateViaCache "none": al buscar versiones nuevas, sw.js nunca sale de la caché HTTP (10 min en GitHub Pages)
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(vigilar).catch(err => {
       // La página sigue funcionando con red; solo se pierde el uso sin conexión
       console.warn("No se pudo activar el uso sin conexión:", err);
     });

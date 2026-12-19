@@ -126,12 +126,14 @@ function urlPrecargada(url) {
 function desdeLaPrecarga(url, pedido) {
   return caches.open(CACHE)
     .then(cache => cache.match(url))
-    .then(copia => copia || fetch(pedido));
+    .then(copia => copia || fetch(url, { cache: "no-cache" }));
 }
 
 // Lo no precargado: red, y si falla, la copia que se guardó antes en la caché de esta versión
+// Las navegaciones revalidan con el servidor (no-cache) para no traer una copia de la caché HTTP de Pages
 function redConRespaldo(pedido, event) {
-  return fetch(pedido).then(res => {
+  const red = pedido.mode === "navigate" ? new Request(pedido, { cache: "no-cache" }) : pedido;
+  return fetch(red).then(res => {
     event.waitUntil(guardar(pedido, res));
     return res;
   }, () => caches.open(CACHE)
