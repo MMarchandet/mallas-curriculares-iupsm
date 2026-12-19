@@ -40,6 +40,9 @@ test("a 390 px abre la lista, sin tablero, sin flechas y sin scroll horizontal",
   expect(await page.locator("#wires path").count()).toBe(0);
   const ancho = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
   expect(ancho).toBeLessThanOrEqual(390);
+  // El aviso de la primera visita no menciona el botón ✓, que la lista no tiene
+  await expect(page.locator("#onboarding")).toContainText("Aprobar semestre completo");
+  await expect(page.locator("#onboarding")).not.toContainText("✓");
   // Sin nada aprobado, la primera materia está disponible y una del semestre II con prelación, bloqueada
   const [libre, conPrelacion] = await page.evaluate(() =>
     [CAREERS.sis.sem[0][0].c, CAREERS.sis.sem[1].find(cu => cu.p.length).c]);
