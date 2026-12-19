@@ -48,6 +48,7 @@
   <div id="appAccent"></div>
   <div id="topbar">
     <button id="backBtn">← Volver al menú</button>
+    <button id="vistaBtn" type="button" aria-pressed="false">☰ Vista de lista</button>
   </div>
   <div class="legend" id="legend"></div>
   <div class="hint">HT: horas teoría · HP: horas práctica · HL: horas laboratorio · TH: total horas · Círculo: unidades de crédito (UC)</div>
@@ -82,6 +83,7 @@
     </details>
   </section>
   <div class="scroller"><div id="board"><svg id="wires"></svg></div></div>
+  <section id="lista" aria-label="Materias por semestre" hidden></section>
   <div class="total" id="totalLine"></div>
   <footer><ul id="notes"></ul></footer>
 </div>
@@ -120,6 +122,8 @@
 <script src="js/legend.js" defer></script>
 <script src="js/board.js" defer></script>
 <script src="js/record-ui.js" defer></script>
+<script src="js/list-view.js" defer></script>
+<script src="js/view-switch.js" defer></script>
 <script src="js/io-ui.js" defer></script>
 <script src="js/nav.js" defer></script>
 </body>

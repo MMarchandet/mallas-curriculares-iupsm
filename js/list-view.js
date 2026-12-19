@@ -58,3 +58,106 @@ const Vista = (() => {
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Vista;
+
+// Pinta la lista de la carrera abierta en #lista: un <details> por semestre (contador de aprobadas y UC,
+// botón de semestre completo) y una fila por materia que fija la materia como su tarjeta del tablero.
+// Solo lee el estado compartido (js/state.js); los cambios pasan por las acciones de js/actions.js
+// (alternarSemestre, y setEstado/setNota/setElectiva desde el panel que pinta renderActs) y por
+// pin/unpin de js/selection.js. Qué vista se ve lo decide js/view-switch.js.
+const ListaVista = typeof document === "undefined" ? null : (() => {
+  // Cada estado lleva texto (no depende solo del color); el icono es decorativo
+  const TEXTO = {aprobada: "Aprobada", cursando: "En curso", disponible: "Disponible", bloqueada: "Bloqueada"};
+  const ICONO = {aprobada: "✓", cursando: "◐", disponible: "●", bloqueada: "⊘"};
+  let deCarrera = null;  // byCode de la carrera para la que se armó la lista (cambia al abrir otra)
+  let semestres = [];    // por semestre: {det, cnt, bar, btn}
+  let filas = {};        // código -> botón de la fila
+
+  function visible(){ return !$("lista").hidden; }
+
+  // Botón de la fila de `code` si la lista está a la vista (ahí va el panel de acciones), o null
+  function ancla(code){ return visible() && filas[code] || null; }
+
+  function prelacionesHTML(cu){
+    let html = "<b>P:</b> " + (cu.p.length ? cu.p.map(esc).join(", ") + (cu.px ? " + " + esc(cu.px) : "") : esc(cu.px || "S/P"));
+    if (cu.co && cu.co.length) html += " · <b>Correquisito:</b> " + cu.co.map(esc).join(", ");
+    return html;
+  }
+
+  function crearFila(cu, A){
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "lmain themed";
+    b.dataset.code = cu.c;
+    setArea(b, A);
+    b.innerHTML =
+      `<span class="lnom">${esc(cu.n)}</span>` +
+      `<span class="lmeta"><span class="lcod">${esc(cu.c)}</span> · ${esc(cu.uc)} UC <span class="lest"></span></span>` +
+      `<span class="lpre">${prelacionesHTML(cu)}</span>` +
+      `<span class="lreg"></span>`;
+    b.addEventListener("click", e => {
+      e.stopPropagation(); // el clic en el body desfija
+      if (pinned === cu.c) unpin(); else pin(cu.c);
+    });
+    b.addEventListener("keydown", e => {
+      if (e.key === "Escape" && pinned === cu.c){ e.preventDefault(); unpin(); b.focus(); }
+    });
+    li.appendChild(b);
+    filas[cu.c] = b;
+    return li;
+  }
+
+  // Arma los semestres y filas de la carrera abierta. Se abre el primer semestre sin completar.
+  function armar(){
+    const C = CAREERS[current], lista = $("lista");
+    lista.innerHTML = "";
+    semestres = []; filas = {};
+    const abierto = C.sem.findIndex(s => s.some(cu => !passed.has(cu.c)));
+    C.sem.forEach((materias, i) => {
+      const det = document.createElement("details");
+      det.className = "lsem";
+      det.open = i === abierto;
+      det.innerHTML =
+        `<summary><span class="lt">Semestre ${ROMAN[i]}</span><span class="lcnt"></span></summary>` +
+        `<div class="lbar"><div></div></div>` +
+        `<button type="button" class="lsembtn"></button>` +
+        `<ul class="lfilas"></ul>`;
+      const ul = det.querySelector("ul");
+      materias.forEach(cu => ul.appendChild(crearFila(cu, PAL[C.areas[cu.a][1]])));
+      const btn = det.querySelector(".lsembtn");
+      const codes = materias.map(cu => cu.c);
+      btn.addEventListener("click", e => { e.stopPropagation(); alternarSemestre(codes); });
+      semestres.push({det, cnt: det.querySelector(".lcnt"), bar: det.querySelector(".lbar div"), btn});
+      lista.appendChild(det);
+    });
+    deCarrera = byCode;
+  }
+
+  function textoBloqueo(b){
+    return "Falta: " + b.faltan.concat(b.uc ? [b.uc.req + " UC aprobadas (llevas " + b.uc.actual + ")"] : []).join(", ");
+  }
+
+  // Repinta el estado de cada fila y los totales de cada semestre (arma la lista si cambió la carrera)
+  function refrescar(){
+    if (!current) return;
+    if (deCarrera !== byCode) armar();
+    Vista.modelo(CAREERS[current], idx, passed, extra).forEach((s, i) => {
+      const S = semestres[i];
+      S.cnt.textContent = s.aprobadas + "/" + s.materias + " aprobadas · " + s.ucAprobadas + "/" + s.uc + " UC";
+      S.bar.style.width = (s.uc ? Math.round(s.ucAprobadas / s.uc * 100) : (s.completo ? 100 : 0)) + "%";
+      S.btn.classList.toggle("done", s.completo);
+      S.btn.textContent = s.completo ? "✕ Desmarcar semestre" : "✓ Aprobar semestre completo";
+      s.filas.forEach(f => {
+        const b = filas[f.codigo];
+        for (const st in TEXTO) b.classList.toggle(st, f.estado === st);
+        b.querySelector(".lest").innerHTML = `<span aria-hidden="true">${ICONO[f.estado]}</span> ${TEXTO[f.estado]}`;
+        b.querySelector(".lreg").innerHTML =
+          (f.nota != null ? `<span class="lnota">Nota ${esc(f.nota)}</span>` : "") +
+          (f.electiva ? `<span class="lelec">Electiva: ${esc(f.electiva)}</span>` : "") +
+          (f.bloqueo ? `<span class="lfalta">${esc(textoBloqueo(f.bloqueo))}</span>` : "");
+      });
+    });
+  }
+
+  return {visible, ancla, refrescar};
+})();

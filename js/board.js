@@ -174,4 +174,6 @@ function applyPassedStyles(){
     sc.btn.classList.toggle("done", allDone);
     sc.btn.textContent = allDone ? "✕ Desmarcar semestre" : "✓ Aprobar semestre completo";
   });
+  // La vista de lista (js/list-view.js) se repinta con el mismo estado si es la que está a la vista
+  if (ListaVista.visible()) ListaVista.refrescar();
 }

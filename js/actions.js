@@ -8,9 +8,11 @@ function refresh(foco){
   if (pinned) renderActs(foco);
   redraw();
 }
+// Elemento a la vista de una materia: su fila en la vista de lista (js/list-view.js) o su tarjeta del tablero
+function elDe(c){ return ListaVista.ancla(c) || byCode[c].el; }
 function renderActs(foco){
   const c = pinned, cu = byCode[c].data;
-  PanelRegistro.mostrar(byCode[c].el, {
+  PanelRegistro.mostrar(elDe(c), {
     nombre: cu.n,
     estado: Registro.estado(passed, extra, c),
     admiteNota: Registro.admiteNota(cu),
@@ -21,11 +23,11 @@ function renderActs(foco){
     estado: st => setEstado(c, st, '[data-st="' + st + '"]'),
     nota: txt => setNota(c, txt),
     electiva: txt => setElectiva(c, txt),
-    cerrar: () => { const k = unpin(); if (k) byCode[k].el.focus(); }
+    cerrar: () => { const k = unpin(); if (k) elDe(k).focus(); }
   }, foco);
 }
 function avisarBloqueo(c, chk){
-  const el = byCode[c].el, cu = byCode[c].data;
+  const el = elDe(c), cu = byCode[c].data;
   el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
   let body = "Para cursar <b>" + esc(cu.n) + "</b> primero debes aprobar:";
   const lista = chk.faltan.slice();

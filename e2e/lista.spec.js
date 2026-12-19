@@ -1,0 +1,136 @@
+// Vista de lista en un teléfono (390×844): layout sin scroll horizontal, acciones de registro desde las
+// filas, coincidencia con el tablero al cambiar de vista y preferencia recordada tras recargar.
+// Solo comprueba el cableado de la interfaz: las reglas (prelaciones, UC, notas) se prueban en test/.
+"use strict";
+const { test, expect } = require("./vigilancia.js");
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+const fila = (page, code) => page.locator(`#lista .lmain[data-code="${code}"]`);
+const semestre = (page, i) => page.locator("#lista .lsem").nth(i);
+
+// Abre el semestre i del acordeón si está cerrado
+async function abrirSemestre(page, i){
+  const det = semestre(page, i);
+  if (!(await det.evaluate(d => d.open))) await det.locator("summary").click();
+  await expect(det).toHaveAttribute("open", "");
+}
+
+// Estado de cada materia leído de la lista (por clase de la fila) o del tablero (por clase de la tarjeta)
+const estadosLista = page => page.evaluate(() => Object.fromEntries(
+  [...document.querySelectorAll("#lista .lmain")].map(b =>
+    [b.dataset.code, ["aprobada", "cursando", "disponible", "bloqueada"].find(st => b.classList.contains(st))])));
+const estadosTablero = page => page.evaluate(() => Object.fromEntries(
+  [...document.querySelectorAll("#board .card")].map(el => [el.dataset.code,
+    el.classList.contains("passed") ? "aprobada" : el.classList.contains("cursando") ? "cursando"
+      : el.classList.contains("avail") ? "disponible" : "bloqueada"])));
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("index.html#/sis");
+  await expect(page.locator("#app")).toBeVisible();
+});
+
+test("a 390 px abre la lista, sin tablero, sin flechas y sin scroll horizontal", async ({ page }) => {
+  await expect(page.locator("#lista")).toBeVisible();
+  await expect(page.locator("#vistaBtn")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".scroller")).toBeHidden();
+  const materias = await page.evaluate(() => CAREERS.sis.sem.flat().length);
+  await expect(page.locator("#lista .lmain")).toHaveCount(materias);
+  await expect(page.locator("#lista .lsem")).toHaveCount(await page.evaluate(() => CAREERS.sis.sem.length));
+  expect(await page.locator("#wires path").count()).toBe(0);
+  const ancho = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
+  expect(ancho).toBeLessThanOrEqual(390);
+  // Sin nada aprobado, la primera materia está disponible y una del semestre II con prelación, bloqueada
+  const [libre, conPrelacion] = await page.evaluate(() =>
+    [CAREERS.sis.sem[0][0].c, CAREERS.sis.sem[1].find(cu => cu.p.length).c]);
+  await expect(fila(page, libre)).toHaveClass(/disponible/);
+  await expect(fila(page, libre).locator(".lest")).toHaveText(/Disponible/);
+  await expect(fila(page, conPrelacion)).toHaveClass(/bloqueada/);
+  await expect(fila(page, conPrelacion).locator(".lest")).toHaveText(/Bloqueada/);
+});
+
+test("desde la lista se aprueba, se cursa, se pone nota y electiva, y el tablero coincide", async ({ page }) => {
+  const datos = await page.evaluate(() => {
+    const s = CAREERS.sis.sem;
+    return {
+      primera: s[0][0].c,
+      sem1: s[0].map(cu => cu.c),
+      // Del semestre II, una con prelaciones solo del semestre I (queda disponible al aprobarlo)
+      cursar: s[1].find(cu => cu.p.length && !cu.px && !(cu.co || []).length).c,
+      electiva: s.flat().find(cu => Registro.esElectiva(cu)).c,
+      semElectiva: s.findIndex(m => m.some(cu => Registro.esElectiva(cu)))
+    };
+  });
+
+  // Aprobar una materia y ponerle nota desde su panel
+  await fila(page, datos.primera).click();
+  await expect(page.locator("#acts")).toBeVisible();
+  await page.locator('#acts [data-st="aprobada"]').click();
+  await expect(fila(page, datos.primera)).toHaveClass(/aprobada/);
+  await expect(fila(page, datos.primera).locator(".lest")).toHaveText(/Aprobada/);
+  await page.locator("#actNota").fill("15");
+  await page.locator("#acts form[data-f=nota] button").click();
+  await expect(fila(page, datos.primera).locator(".lnota")).toHaveText("Nota 15");
+  await expect(page.locator("#tIdx")).toHaveText("15.00");
+
+  // Semestre completo
+  await semestre(page, 0).locator(".lsembtn").click();
+  for (const c of datos.sem1) await expect(fila(page, c)).toHaveClass(/aprobada/);
+  await expect(semestre(page, 0).locator(".lsembtn")).toHaveText(/Desmarcar semestre/);
+  await expect(semestre(page, 0).locator(".lcnt")).toContainText(`${datos.sem1.length}/${datos.sem1.length} aprobadas`);
+
+  // Cursando: la materia del semestre II queda disponible y se marca en curso
+  await abrirSemestre(page, 1);
+  await expect(fila(page, datos.cursar)).toHaveClass(/disponible/);
+  await fila(page, datos.cursar).click();
+  await page.locator('#acts [data-st="cursando"]').click();
+  await expect(fila(page, datos.cursar)).toHaveClass(/cursando/);
+  await expect(fila(page, datos.cursar).locator(".lest")).toHaveText(/En curso/);
+  await expect(page.locator("#cuCount")).toContainText("1 cursando");
+
+  // Nombre de la electiva
+  await abrirSemestre(page, datos.semElectiva);
+  await fila(page, datos.electiva).click();
+  await page.locator("#actElec").fill("Robótica");
+  await page.locator("#acts form[data-f=electiva] button").click();
+  await expect(fila(page, datos.electiva).locator(".lelec")).toHaveText("Electiva: Robótica");
+
+  // Al cambiar al tablero, cada tarjeta tiene el mismo estado que su fila y se dibujan las flechas
+  const enLista = await estadosLista(page);
+  await page.locator("#vistaBtn").click();
+  await expect(page.locator("#vistaBtn")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".scroller")).toBeVisible();
+  await expect(page.locator("#lista")).toBeHidden();
+  expect(await estadosTablero(page)).toEqual(enLista);
+  await expect(page.locator(`#board .card[data-code="${datos.primera}"] .badge.nota`)).toHaveText("Nota 15");
+  await expect(page.locator(`#board .card[data-code="${datos.electiva}"] .elname`)).toHaveText("Electiva: Robótica");
+  await expect.poll(() => page.locator("#wires path").count()).toBeGreaterThan(0);
+});
+
+test("sin elección la vista sigue el ancho; la elegida se recuerda al recargar y no cambia con el tamaño", async ({ page }) => {
+  // Sin elección: al ensanchar la ventana pasa al tablero y al estrecharla vuelve a la lista
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator("#vistaBtn")).toHaveAttribute("aria-pressed", "false");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#vistaBtn")).toHaveAttribute("aria-pressed", "true");
+
+  // Elegir el tablero lo guarda y sobrevive a la recarga
+  await page.locator("#vistaBtn").click();
+  await expect(page.locator(".scroller")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("iupsm-vista"))).toBe("tablero");
+  await page.reload();
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#vistaBtn")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#lista")).toBeHidden();
+
+  // Elegir la lista y ensanchar la ventana: sigue la lista, también tras recargar
+  await page.locator("#vistaBtn").click();
+  await expect(page.locator("#lista")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForFunction(() => window.innerWidth === 1280);
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => r())));
+  await expect(page.locator("#vistaBtn")).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.locator("#lista")).toBeVisible();
+  await expect(page.locator("#vistaBtn")).toHaveAttribute("aria-pressed", "true");
+});

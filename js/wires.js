@@ -19,7 +19,8 @@ function curva(r1, r2, bb){
 
 function drawWires(){
   const board = $("board"), svg = $("wires");
-  if (!board || $("app").style.display === "none") return;
+  // Sin tablero a la vista (menú abierto o vista de lista, js/view-switch.js) no se dibuja nada
+  if (!board || !board.getClientRects().length) return;
   const NS = "http://www.w3.org/2000/svg";
   svg.innerHTML = ""; paths = [];
   const bb = board.getBoundingClientRect();
