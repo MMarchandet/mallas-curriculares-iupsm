@@ -131,6 +131,16 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
       lista.appendChild(det);
     });
     deCarrera = byCode;
+    Busqueda.attachFilas(filas, alBuscar);
+  }
+
+  // Tras cada búsqueda (js/search.js): se abren los semestres con coincidencias y se esconden los demás
+  function alBuscar(consulta){
+    semestres.forEach(s => {
+      const hay = !consulta || !!s.det.querySelector(".lmain.match");
+      s.det.classList.toggle("sinres", !hay);
+      if (consulta && hay) s.det.open = true;
+    });
   }
 
   function textoBloqueo(b){

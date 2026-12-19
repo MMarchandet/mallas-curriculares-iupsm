@@ -107,6 +107,30 @@ test("desde la lista se aprueba, se cursa, se pone nota y electiva, y el tablero
   await expect.poll(() => page.locator("#wires path").count()).toBeGreaterThan(0);
 });
 
+test("la búsqueda filtra las filas, abre sus semestres y Enter lleva a la primera", async ({ page }) => {
+  // Una materia de un semestre cerrado (el IV): se busca por su código
+  const { codigo, coinciden, semestres } = await page.evaluate(() => {
+    const codigo = CAREERS.sis.sem[3][0].c, q = Busqueda.normalizar(codigo);
+    const coinciden = CAREERS.sis.sem.flat().filter(cu => Busqueda.coincide(cu, q)).map(cu => cu.c);
+    const semestres = CAREERS.sis.sem.map((m, i) => m.some(cu => coinciden.includes(cu.c)) ? i : -1).filter(i => i >= 0);
+    return { codigo, coinciden, semestres };
+  });
+  await expect(semestre(page, 3)).not.toHaveAttribute("open", "");
+
+  await page.locator("#q").fill(codigo);
+  await expect(page.locator("#lista .lmain:visible")).toHaveCount(coinciden.length);
+  await expect(fila(page, codigo)).toBeVisible();
+  await expect(page.locator("#lista .lsem:visible")).toHaveCount(semestres.length);
+  await expect(page.locator("#qStatus")).toHaveText(new RegExp(`^${coinciden.length} coincidencia`));
+
+  await page.locator("#q").press("Enter");
+  await expect(fila(page, coinciden[0])).toBeFocused();
+
+  await page.locator("#q").fill("");
+  await expect(page.locator("#lista .lmain.dim")).toHaveCount(0);
+  await expect(page.locator("#lista .lsem:visible")).toHaveCount(await page.evaluate(() => CAREERS.sis.sem.length));
+});
+
 test("sin elección la vista sigue el ancho; la elegida se recuerda al recargar y no cambia con el tamaño", async ({ page }) => {
   // Sin elección: al ensanchar la ventana pasa al tablero y al estrecharla vuelve a la lista
   await page.setViewportSize({ width: 1280, height: 800 });
