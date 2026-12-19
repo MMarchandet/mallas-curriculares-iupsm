@@ -48,6 +48,9 @@ const Registro = (() => {
     return {ok: true, valor: t};
   }
 
+  // Solo las materias con UC llevan nota: las de 0 UC (servicio comunitario) no pesan en el índice.
+  function admiteNota(cu){ return !!cu && cu.uc > 0; }
+
   // Estado de una materia: "aprobada", "cursando" o "pendiente".
   function estado(passed, extra, code){
     if (passed.has(code)) return "aprobada";
@@ -100,12 +103,12 @@ const Registro = (() => {
   }
 
   // Índice académico: promedio de las notas ponderado por UC, solo de materias aprobadas con nota.
-  // Las materias de 0 UC con nota cuentan en `n` pero no pesan. Devuelve {valor:número|null, n, uc}.
+  // Las materias de 0 UC no cuentan. Devuelve {valor:número|null, n, uc}.
   function indice(idx, passed, notas){
     let suma = 0, uc = 0, n = 0;
     notas.forEach((v, c) => {
       const cu = idx.byCode[c];
-      if (!cu || !passed.has(c) || !notaValida(v)) return;
+      if (!admiteNota(cu) || !passed.has(c) || !notaValida(v)) return;
       n++; suma += v * cu.uc; uc += cu.uc;
     });
     return {valor: uc ? suma / uc : null, n, uc};
@@ -163,6 +166,7 @@ const Registro = (() => {
         const v = raw.notas[c];
         if (!existe(c)) descartes.push({codigo: c, motivo: "nota de una materia inexistente en la carrera"});
         else if (!passed.has(c)) descartes.push({codigo: c, motivo: "nota de una materia no aprobada"});
+        else if (!admiteNota(idx.byCode[c])) descartes.push({codigo: c, motivo: "nota de una materia sin UC (no lleva nota)"});
         else if (!notaValida(v)) descartes.push({codigo: c, motivo: "nota inválida (se espera un número de " + ESCALA.aprobatoria + " a " + ESCALA.max + " con un decimal como máximo)"});
         else extra.notas.set(c, v);
       });
@@ -189,7 +193,7 @@ const Registro = (() => {
     return r;
   }
 
-  return {ESCALA, MAX_ELECTIVA, vacio, esElectiva, notaValida, parseNota, parseElectiva, estado, canCursar,
+  return {ESCALA, MAX_ELECTIVA, vacio, esElectiva, admiteNota, notaValida, parseNota, parseElectiva, estado, canCursar,
           depurar, cambiarEstado, indice, resumenCursando, tieneDatos, serializar, validarExtra, desdeGuardado};
 })();
 

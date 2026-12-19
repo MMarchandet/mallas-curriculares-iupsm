@@ -168,12 +168,12 @@ test('índice académico ponderado por UC, solo aprobadas con nota', () => {
   assert.deepEqual(Reg.indice(idx, passed, extra.notas), { valor: null, n: 0, uc: 0 });
   extra.notas.set('A', 20).set('B', 10); // (20*2 + 10*3) / 5 = 14
   assert.deepEqual(Reg.indice(idx, passed, extra.notas), { valor: 14, n: 2, uc: 5 });
-  // Una materia de 0 UC con nota cuenta pero no pesa
+  // Una materia de 0 UC no lleva nota: si la tuviera, no cuenta ni pesa
   extra.notas.set('S', 11);
-  assert.deepEqual(Reg.indice(idx, passed, extra.notas), { valor: 14, n: 3, uc: 5 });
+  assert.deepEqual(Reg.indice(idx, passed, extra.notas), { valor: 14, n: 2, uc: 5 });
   // Notas de materias no aprobadas o inválidas se ignoran
   extra.notas.set('C', 20).set('D', 9);
-  assert.deepEqual(Reg.indice(idx, passed, extra.notas), { valor: 14, n: 3, uc: 5 });
+  assert.deepEqual(Reg.indice(idx, passed, extra.notas), { valor: 14, n: 2, uc: 5 });
   extra.notas.set('D', 15.5); // (40 + 30 + 31) / 7
   assert.equal(Reg.indice(idx, passed, extra.notas).valor.toFixed(2), '14.43');
 });
@@ -260,4 +260,13 @@ test('un rechazo no deja cambios a medias (aprobada sin las UC que hoy exige, a 
   assert.deepEqual([...passed].sort(), ['A', 'E']);
   assert.equal(extra.notas.get('E'), 15);
   assert.deepEqual(r.quitadas, []);
+});
+
+test('materias de 0 UC no admiten nota: validarExtra la descarta con aviso', () => {
+  assert.equal(Reg.admiteNota(idx.byCode.S), false);
+  assert.equal(Reg.admiteNota(idx.byCode.A), true);
+  const r = Reg.validarExtra(idx, new Set(['S', 'A']), { notas: { S: 15, A: 12 } });
+  assert.deepEqual([...r.extra.notas], [['A', 12]]);
+  assert.deepEqual(r.descartes.map(d => d.codigo), ['S']);
+  assert.match(r.descartes[0].motivo, /sin UC/);
 });

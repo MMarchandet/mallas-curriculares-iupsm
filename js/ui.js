@@ -455,6 +455,7 @@ function renderActs(foco){
   PanelRegistro.mostrar(byCode[c].el, {
     nombre: cu.n,
     estado: Registro.estado(passed, extra, c),
+    admiteNota: Registro.admiteNota(cu),
     nota: extra.notas.has(c) ? extra.notas.get(c) : null,
     esElectiva: Registro.esElectiva(cu),
     electiva: extra.electivas.get(c) || null

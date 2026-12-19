@@ -11,7 +11,7 @@ const PanelRegistro = (() => {
     if (viejo) viejo.remove();
   }
 
-  // card: elemento de la tarjeta. info: {nombre, estado, nota (número|null), esElectiva, electiva (texto|null)}.
+  // card: elemento de la tarjeta. info: {nombre, estado, admiteNota, nota (número|null), esElectiva, electiva (texto|null)}.
   // on: {estado(nuevo), nota(texto), electiva(texto), cerrar()}. foco: selector a enfocar tras pintar.
   function mostrar(card, info, on, foco){
     quitar();
@@ -28,7 +28,7 @@ const PanelRegistro = (() => {
     let html =
       `<p class="st">Estado: <b>${ESTADOS[info.estado]}</b></p>` +
       `<div class="abtns">${btn("aprobada", "✓ Aprobar")}${btn("cursando", "◐ Cursando")}${btn("pendiente", "✕ Quitar")}</div>`;
-    if (info.estado === "aprobada"){
+    if (info.estado === "aprobada" && info.admiteNota){
       html += `<form data-f="nota"><label for="actNota">Nota (${Registro.ESCALA.aprobatoria} a ${Registro.ESCALA.max}, opcional)</label>` +
         `<div class="arow"><input id="actNota" inputmode="decimal" autocomplete="off" maxlength="4" value="${info.nota == null ? "" : esc(info.nota)}">` +
         `<button type="submit">Guardar</button></div></form>`;
