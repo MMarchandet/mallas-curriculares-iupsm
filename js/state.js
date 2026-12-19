@@ -6,4 +6,4 @@ let byCode = {};                          // código -> {data, el, main} de cada
 let idx = {byCode:{}, dependents:{}};     // índice de prelaciones (Rules.buildIndex); lo escribe openCareer
 let passed = new Set();                   // aprobadas: lo asigna openCareer; lo modifican las acciones de registro y el reinicio
 let extra = Registro.vacio();             // en curso, notas y electivas (js/record.js): lo asigna cargarExtra; lo modifican las acciones de registro y el reinicio
-let pinned = null;                        // código de la materia fijada (o null); lo escriben pin/unpin y se limpia al abrir el menú o una carrera
+let pinned = null;                        // código de la materia fijada (o null); solo lo escribe js/wires.js (pin, unpin y reiniciarResaltado)
