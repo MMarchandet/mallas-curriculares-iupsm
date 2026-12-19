@@ -43,12 +43,13 @@ js/search.js      Búsqueda de materias (normalizar y coincide son puras; el res
 js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (Plan)
 js/router.js      Lógica pura sin DOM: rutas con hash #/<id> (parse, resolve, format, title) (Router)
 js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
-js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos, accesibilidad y cambio de vista según el hash
+js/nav.js         Navegación: cambia entre menú y carrera según el hash, Atrás/Adelante y título de la pestaña
+js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos, y accesibilidad
 img/              Imagen para compartir (og.png), favicon (icon.svg) e icono de iOS (apple-touch-icon.png)
 test/             Pruebas con el runner integrado de Node
 ```
 
-`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`, `ui.js` y al final `io-ui.js` (que usa funciones de `ui.js`).
+`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`, `ui.js` `io-ui.js` (que usa funciones de `ui.js`) y al final `nav.js`, que abre la vista inicial.
 
 ## Tests
 

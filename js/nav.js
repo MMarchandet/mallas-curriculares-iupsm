@@ -1,0 +1,14 @@
+// Navegación: muestra el menú o una carrera según el hash (#/ menú, #/<id> carrera; ver js/router.js).
+// Va aparte de ui.js porque cambia por motivos distintos que la malla. Se carga al final.
+// Cada cambio de hash añade una entrada al historial, así Atrás/Adelante cambian de vista.
+function route(){
+  const id = Router.resolve(location.hash, CAREERS);
+  if (id) openCareer(id); else showMenu();
+  document.title = Router.title(id && CAREERS[id]);
+  // Un id inexistente se reemplaza por "#/" sin añadir otra entrada al historial
+  if (!id && Router.parse(location.hash).id !== null){
+    try { history.replaceState(null, "", Router.format(null)); } catch (e) { /* sin History API: se deja el hash */ }
+  }
+}
+window.addEventListener("hashchange", route);
+route();
