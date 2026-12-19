@@ -175,6 +175,9 @@ header p{font-size:12.5px; color:var(--ink-soft); margin-top:6px; max-width:900p
 #toast.fijo.show{pointer-events:auto;}
 #toast button{margin-top:6px; min-height:36px; padding:6px 16px; border-radius:8px; border:1.5px solid #fff; background:#fff; color:#1b2a4a; font-size:12.5px; font-weight:700; cursor:pointer;}
 #toast button:hover{background:#e6eaf2;}
+#toast button + button{margin-left:8px;}
+#toast button.sec{background:transparent; color:#fff;}
+#toast button.sec:hover{background:rgba(255,255,255,.16);}
 #toast button:focus-visible{outline:3px solid #a9c1f5; outline-offset:2px;}
 #modal{position:fixed; inset:0; z-index:300; background:var(--scrim); display:none; align-items:center; justify-content:center; padding:20px;}
 #modal.show{display:flex;}

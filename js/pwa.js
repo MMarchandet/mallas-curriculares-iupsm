@@ -5,16 +5,36 @@
   if (!/^https?:$/.test(location.protocol) || !("serviceWorker" in navigator)) return;
 
   let recargaPedida = false;
+  let pospuesto = false;   // la persona pulsó "Más tarde": no se vuelve a mostrar hasta la próxima carga
+  let observador = null;
 
   // La versión nueva queda esperando: hasta que la persona pulsa "Recargar" (o cierra todas las pestañas de la app),
   // cada carga sale entera de la caché de la versión activa (sw.js), así que nunca se mezclan archivos de dos versiones
   function avisarVersionNueva(reg){
-    toast("Hay una versión nueva", '<button type="button" id="pwaRecargar">Recargar</button>', null, null, { fijo: true });
+    toast("Hay una versión nueva",
+      '<button type="button" id="pwaRecargar">Recargar</button><button type="button" id="pwaLuego" class="sec">Más tarde</button>',
+      null, null, { fijo: true });
     $("pwaRecargar").addEventListener("click", () => {
       if (!reg.waiting) { location.reload(); return; } // ya se activó desde otra pestaña
       recargaPedida = true;
       reg.waiting.postMessage("saltar-espera");
     });
+    $("pwaLuego").addEventListener("click", () => {
+      pospuesto = true;
+      $("toast").classList.remove("show");
+    });
+    reponerSiLoTapan(reg);
+  }
+
+  // Si otro aviso reemplaza a este, se vuelve a mostrar cuando ese otro se cierre (mientras la versión siga esperando)
+  function reponerSiLoTapan(reg){
+    if (observador) return;
+    const t = $("toast");
+    observador = new MutationObserver(() => {
+      if (pospuesto || t.classList.contains("show") || $("pwaRecargar") || !reg.waiting) return;
+      avisarVersionNueva(reg);
+    });
+    observador.observe(t, { attributes: true, attributeFilter: ["class"] });
   }
 
   // Al tomar el control la versión nueva se recarga una sola vez, y solo si lo pidió la persona

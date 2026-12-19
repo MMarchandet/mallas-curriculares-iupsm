@@ -73,6 +73,32 @@ test("una versión nueva de sw.js muestra el aviso y Recargar pasa a la caché n
   expect(cargas, "se recarga una sola vez").toBe(1);
 });
 
+test("el aviso de versión nueva vuelve si otro aviso lo tapa y se puede posponer con Más tarde", async ({ page, context, baseURL }, info) => {
+  soloHttp(info);
+  const usarVersion = valor => context.addCookies([{ name: "e2e-sw-version", value: valor, url: baseURL }]);
+  await usarVersion("vieja");
+  await page.goto("index.html#/sis");
+  await esperarControl(page);
+  await usarVersion("nueva");
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  const aviso = page.locator("#toast");
+  await expect(aviso).toContainText("Hay una versión nueva");
+
+  // Otro aviso lo reemplaza; cuando ese se cierra solo, vuelve el de versión nueva
+  await page.evaluate(() => toast("Otro aviso", ""));
+  await expect(aviso).toContainText("Otro aviso");
+  await expect(aviso).toContainText("Hay una versión nueva", { timeout: 15000 });
+  await expect(aviso).toHaveClass(/show/);
+
+  // "Más tarde" lo cierra y no vuelve aunque otro aviso se abra y se cierre
+  await aviso.getByRole("button", { name: "Más tarde" }).click();
+  await expect(aviso).not.toHaveClass(/show/);
+  await page.evaluate(() => toast("Otro aviso", ""));
+  await expect(aviso).toHaveClass(/show/);
+  await expect(aviso).not.toHaveClass(/show/, { timeout: 15000 });
+  await expect(aviso).toContainText("Otro aviso");
+});
+
 test("la salida de emergencia borra las cachés, quita el service worker y recarga sin aviso", async ({ page, context, baseURL }, info) => {
   soloHttp(info);
   await page.goto("index.html#/sis");
