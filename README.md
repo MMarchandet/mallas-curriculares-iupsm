@@ -42,7 +42,7 @@ Ejemplo, Ingeniería Civil con el primer semestre aprobado, Matemáticas II y Á
 
 Largo del enlace (`#/<id>/c/<datos>`, sin la dirección del sitio): de 31 a 36 caracteres sin nombre y como máximo 197 con un nombre de 40 en el peor caso (40 caracteres de 3 bytes en UTF-8, como `中`; con letras ASCII son 91 y con `ñ` o emoji, 144).
 
-`Compartir.decodificar(carrera, texto)` valida versión, caracteres, longitud, huella, estados y nombre; ante cualquier error devuelve `{ok: false, motivo, error}` (con el texto para el usuario de la tabla `Compartir.ERRORES`) y nunca datos a medias. Si el texto es válido, lo leído pasa por la misma depuración que lo guardado en el navegador (`Rules.cleanPassed` y `Registro.validarExtra`) y devuelve `{ok: true, aprobadas, cursando, nombre, descartes}`, donde `descartes` lista lo que se quitó y por qué. `Compartir.codificar(carrera, {aprobadas, cursando}, nombre)` rechaza códigos que no son de la carrera y nombres de más de 40 caracteres.
+`Compartir.decodificar(carrera, texto)` valida versión, caracteres, longitud, huella, estados y nombre; ante cualquier error devuelve `{ok: false, motivo, error}` (con el texto para el usuario de la tabla `Compartir.ERRORES`) y nunca datos a medias. Si el texto es válido, lo leído pasa por la misma depuración estricta que la importación (`Rules.depurarAprobadas`: prelaciones, correquisitos y UC exigidas; y `Registro.validarExtra`) y devuelve `{ok: true, aprobadas, cursando, nombre, descartes}`, donde `descartes` lista lo que se quitó y por qué. `Compartir.codificar(carrera, {aprobadas, cursando}, nombre)` rechaza códigos que no son de la carrera y nombres de más de 40 caracteres.
 
 ## Fuente de los datos
 
@@ -110,7 +110,7 @@ node --test
 ```
 
 - `test/data.test.js` valida los datos: códigos únicos por carrera, prelaciones existentes y a un semestre anterior (salvo materias con nota `nt`), correquisitos existentes y del mismo semestre o anterior, sin ciclos de prelación, suma de UC igual al total y áreas válidas.
-- `test/rules.test.js` prueba la lógica de `js/rules.js` (incluida `availableNow`).
+- `test/rules.test.js` prueba la lógica de `js/rules.js` (incluidas `availableNow` y `depurarAprobadas`).
 - `test/io.test.js` prueba la exportación y la validación de importación de `js/io.js` en las versiones 1 y 2: estructura, tipos, códigos inexistentes, repetidos, prelaciones/UC/correquisitos, materias en curso, notas, electivas y un recorrido con los datos reales.
 - `test/storage.test.js` prueba `js/storage.js` con un `localStorage` en memoria: lectura del formato original, datos dañados o bloqueados (se informan sin tocar lo guardado) y escritura en claves separadas.
 - `test/record.test.js` prueba la lógica de `js/record.js`: estados y sus requisitos, cascada, validación de notas, índice académico, electivas y validación de lo guardado.

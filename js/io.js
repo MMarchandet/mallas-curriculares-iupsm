@@ -40,16 +40,7 @@ const ProgresoIO = (() => {
       if (passed.has(c)){ descartes.push({carrera: id, codigo: c, motivo: "código repetido"}); return; }
       passed.add(c);
     });
-    // Quita las que incumplen requisitos; repite porque quitar una puede invalidar otras.
-    let cambio = true;
-    while (cambio){
-      cambio = false;
-      [...passed].forEach(c => {
-        passed.delete(c);
-        if (rules.canPass(idx, passed, c).ok) passed.add(c);
-        else { descartes.push({carrera: id, codigo: c, motivo: "no cumple prelaciones, correquisitos o UC exigidas"}); cambio = true; }
-      });
-    }
+    rules.depurarAprobadas(idx, passed).forEach(d => descartes.push({carrera: id, codigo: d.codigo, motivo: d.motivo}));
     return passed;
   }
 
@@ -59,7 +50,7 @@ const ProgresoIO = (() => {
   //    descartes:[{carrera, codigo, motivo}], ignoradas:[ids desconocidos]}
   // `extras` es null en la versión 1 (el archivo no trae cursando, notas ni electivas).
   // Se descartan, con motivo: elementos que no son texto, códigos repetidos, códigos inexistentes,
-  // materias que incumplen prelaciones, correquisitos o UC (según Rules.canPass, hasta estabilizar)
+  // materias que incumplen prelaciones, correquisitos o UC (Rules.depurarAprobadas)
   // y, en la versión 2, lo que rechace Registro.validarExtra (en curso, notas y electivas).
   function validar(careers, rules, data){
     if (!esObjeto(data)) return {error: "El archivo no tiene el formato esperado (se esperaba un objeto JSON)."};

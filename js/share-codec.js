@@ -100,7 +100,7 @@ const Compartir = (() => {
   // Lee <datos> de un enlace contra `carrera`. Devuelve {ok:false, motivo, error} si el texto está
   // dañado o es de otra versión o carrera (nunca datos a medias), o
   // {ok:true, aprobadas:Set, cursando:Set, nombre:texto|null, descartes:[{codigo, motivo}]}.
-  // Lo decodificado pasa por la misma depuración que lo guardado (Rules.cleanPassed y
+  // Lo decodificado pasa por la misma depuración estricta que la importación (Rules.depurarAprobadas y
   // Registro.validarExtra); `descartes` informa lo que se quitó (codigo null: aviso sobre el nombre).
   function decodificar(carrera, texto){
     if (typeof texto !== "string" || !texto) return fallo("vacio");
@@ -136,7 +136,7 @@ const Compartir = (() => {
 
     const idx = R.buildIndex(carrera);
     const passed = new Set(leidas.aprobadas);
-    R.cleanPassed(idx, passed).forEach(d => descartes.push(d));
+    R.depurarAprobadas(idx, passed).forEach(d => descartes.push(d));
     const r = Reg.validarExtra(idx, passed, {cursando: [...leidas.cursando]});
     r.descartes.forEach(d => descartes.push(d));
     return {ok: true, aprobadas: passed, cursando: r.extra.cursando, nombre, descartes};

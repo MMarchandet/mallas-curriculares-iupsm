@@ -228,13 +228,20 @@ test('un estado imposible se depura como lo guardado y se informa lo descartado'
   assert.deepEqual(r.descartes.map(d => d.codigo).sort(), ['4701242', '4702232']);
   assert.ok(r.descartes.every(d => typeof d.motivo === 'string' && d.motivo));
 
+  // Tan estricto como la importación: Metodología de la investigación II (exige 97 UC) con solo su
+  // prelación aprobada se descarta por UC, aunque sus prelaciones se cumplan.
+  const uc = Compartir.decodificar(carrera, ida(carrera, { aprobadas: ['4703121', '4701236'] }).texto);
+  assert.equal(Rules.reqUC(idx.byCode['4701236']), 97);
+  assert.deepEqual([...uc.aprobadas], ['4703121']);
+  assert.deepEqual(uc.descartes, [{ codigo: '4701236', motivo: 'no cumple prelaciones, correquisitos o UC exigidas' }]);
+
   // Al azar: el resultado es exactamente lo que deja la depuración y todo lo quitado se informa.
   const rnd = azar(99);
   for (let i = 0; i < 50; i++) {
     const aprobadas = lista.filter(() => rnd() < 0.4), cursando = lista.filter(() => rnd() < 0.2);
     const d = Compartir.decodificar(carrera, ida(carrera, { aprobadas, cursando }).texto);
     const esperadas = new Set(aprobadas);
-    const quitadas = Rules.cleanPassed(idx, esperadas);
+    const quitadas = Rules.depurarAprobadas(idx, esperadas);
     const ext = Reg.validarExtra(idx, esperadas, { cursando: cursando.filter(c => !aprobadas.includes(c)) });
     assert.deepEqual(d.aprobadas, esperadas);
     assert.deepEqual(d.cursando, ext.extra.cursando);
