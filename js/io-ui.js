@@ -14,11 +14,15 @@
   }
 
   function exportar(){
-    const progreso = {}, extras = {};
+    const progreso = {}, extras = {}, omitidos = [];
     let total = 0, cursando = 0, notas = 0;
     for (const k in CAREERS){
-      progreso[k] = Progreso.load(k).passed;
-      extras[k] = extraGuardado(k, progreso[k]).extra;
+      const leido = Progreso.load(k);
+      if (leido.error) omitidos.push({carrera: k, codigo: null, motivo: leido.error});
+      progreso[k] = leido.passed;
+      const r = extraGuardado(k, progreso[k]);
+      r.descartes.forEach(d => omitidos.push({carrera: k, codigo: d.codigo, motivo: d.motivo}));
+      extras[k] = r.extra;
       total += progreso[k].size; cursando += extras[k].cursando.size; notas += extras[k].notas.size;
     }
     const json = JSON.stringify(ProgresoIO.exportar(CAREERS, progreso, extras), null, 2);
@@ -31,8 +35,14 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     const detalle = total + " materias aprobadas, " + cursando + " en curso y " + notas + " notas";
-    informar("Progreso exportado: " + detalle + " en " + Object.keys(CAREERS).length + " carreras.");
-    toast("Progreso exportado", "Se descargó un archivo JSON con " + detalle + ".");
+    // Lo guardado que no es válido no se exporta; se avisa qué quedó fuera y por qué
+    const lineas = resumenDescartes(omitidos);
+    informar("Progreso exportado: " + detalle + " en " + Object.keys(CAREERS).length + " carreras." +
+      (lineas.length ? " No se incluyeron datos no válidos: " + lineas.join(" · ") : ""));
+    toast(lineas.length ? "Progreso exportado con avisos" : "Progreso exportado",
+      "Se descargó un archivo JSON con " + detalle + "." +
+        (lineas.length ? " No se incluyeron <b>" + omitidos.length + "</b> datos guardados no válidos:" : ""),
+      lineas.length ? "warn" : "", lineas);
   }
 
   // Agrupa los descartes por carrera y motivo para mostrarlos como lista legible
