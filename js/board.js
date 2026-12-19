@@ -64,6 +64,7 @@ function openCareer(k){
   Busqueda.attach(byCode);
   applyPassedStyles();
   updateTracker();
+  renderPlan();
   requestAnimationFrame(drawWires);
   window.scrollTo(0,0);
   Onboarding.mostrar();

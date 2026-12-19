@@ -1,6 +1,5 @@
 // Barra de progreso de la carrera abierta: UC y materias aprobadas, porcentaje, índice académico y
-// contador de materias en curso. Tras cada cambio repinta también la planificación (js/plan-ui.js).
-// Solo pinta: lee el estado compartido y no lo modifica (el botón Reiniciar está en js/actions.js).
+// contador de materias en curso. Solo pinta: lee el estado compartido y no lo modifica (el botón Reiniciar está en js/actions.js).
 function updateTracker(){
   const C = CAREERS[current];
   let uc = 0, n = 0;
@@ -15,5 +14,4 @@ function updateTracker(){
   $("tIdxN").textContent = ind.n + (ind.n === 1 ? " materia con nota" : " materias con nota");
   const cur = Registro.resumenCursando(idx, extra);
   $("cuCount").textContent = cur.n + " cursando · " + cur.uc + " UC";
-  renderPlan();
 }

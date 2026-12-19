@@ -4,7 +4,7 @@
 // Modifica `passed` y `extra` (js/state.js).
 // Repinta todo tras un cambio y guarda; `foco` es el control del panel que debe recuperar el foco.
 function refresh(foco){
-  applyPassedStyles(); updateTracker(); savePassed();
+  applyPassedStyles(); updateTracker(); renderPlan(); savePassed();
   if (pinned) renderActs(foco);
   redraw();
 }
