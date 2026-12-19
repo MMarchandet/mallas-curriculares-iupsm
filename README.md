@@ -94,7 +94,7 @@ js/share-image.js Imagen PNG del progreso para compartir: diseño puro (resumen,
 js/router.js      Lógica pura sin DOM: rutas con hash #/<id> y #/<id>/c/<datos> (parse, resolve, format, title) (Router)
 js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
 js/nav.js         Navegación: cambia entre menú y carrera según el hash, Atrás/Adelante y título de la pestaña
-js/dom.js         Utilidades del DOM: $, esc (escapar HTML) y setArea (colores de área)
+js/dom.js         Utilidades del DOM: $, esc (escapar HTML), descargarArchivo y setArea (colores de área)
 js/toast.js       Avisos breves (toast)
 js/confirm.js     Modal de confirmación propio (askConfirm)
 js/state.js       Estado compartido de la carrera abierta (ver más abajo)

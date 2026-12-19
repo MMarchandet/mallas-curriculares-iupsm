@@ -33,14 +33,7 @@
       total += progreso[k].size; cursando += extras[k].cursando.size; notas += extras[k].notas.size;
     }
     const json = JSON.stringify(ProgresoIO.exportar(CAREERS, progreso, extras), null, 2);
-    const url = URL.createObjectURL(new Blob([json], {type: "application/json"}));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "iupsm-progreso-" + new Date().toISOString().slice(0, 10) + ".json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    descargarArchivo(new Blob([json], {type: "application/json"}), "iupsm-progreso-" + new Date().toISOString().slice(0, 10) + ".json");
     const detalle = total + " materias aprobadas, " + cursando + " en curso y " + notas + " notas";
     // Lo guardado que no es válido no se exporta; se avisa qué quedó fuera y por qué
     const lineas = resumenDescartes(omitidos);

@@ -80,18 +80,6 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
     preparar();
   }
 
-  // Descarga el PNG con un enlace temporal
-  function descargar(png){
-    const url = URL.createObjectURL(png);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = MensajeCompartir.archivo(current);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   // Copia al portapapeles; si la API no está o falla, con una selección y execCommand. Devuelve true/false.
   async function copiar(texto){
     try { await navigator.clipboard.writeText(texto); return true; }
@@ -110,7 +98,7 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
 
   // Sin compartir del sistema: descarga la imagen, copia el enlace y ofrece abrir WhatsApp
   async function respaldo(p, motivo){
-    if (p.png) descargar(p.png);
+    if (p.png) descargarArchivo(p.png, MensajeCompartir.archivo(current));
     const copiado = await copiar(p.url);
     campoEnlace.value = p.url;
     wa.href = MensajeCompartir.whatsapp(p.texto, p.url);
