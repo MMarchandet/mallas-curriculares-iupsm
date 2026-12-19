@@ -82,18 +82,23 @@ const Rules = (() => {
   }
 
   // Depura un progreso guardado: quita códigos inexistentes y materias cuyas prelaciones
-  // no estén aprobadas (repite hasta estabilizar). Modifica `passed`.
+  // no estén aprobadas (repite hasta estabilizar). Modifica `passed` y devuelve lo quitado,
+  // [{codigo, motivo}], para poder avisar.
   function cleanPassed(idx, passed){
+    const quitadas = [];
     let clean = false;
     while (!clean){
       clean = true;
       [...passed].forEach(c => {
         const cu = idx.byCode[c];
-        if (!cu){ passed.delete(c); clean = false; return; }
-        if ((cu.p || []).some(pc => idx.byCode[pc] && !passed.has(pc))){ passed.delete(c); clean = false; }
+        if (!cu){ passed.delete(c); clean = false; quitadas.push({codigo: c, motivo: "código inexistente en la carrera"}); return; }
+        if ((cu.p || []).some(pc => idx.byCode[pc] && !passed.has(pc))){
+          passed.delete(c); clean = false;
+          quitadas.push({codigo: c, motivo: "sus prelaciones ya no están aprobadas"});
+        }
       });
     }
-    return passed;
+    return quitadas;
   }
 
   // Códigos de las materias no aprobadas que se pueden cursar ya: prelaciones, correquisitos

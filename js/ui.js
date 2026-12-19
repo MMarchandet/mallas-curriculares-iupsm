@@ -20,11 +20,14 @@ function savePassed(){
 function loadPassed(k){ return Progreso.load(k).passed; }
 // Carga cursando, notas y electivas ya validados contra las aprobadas y avisa de lo que no se pudo usar.
 // No guarda nada: lo guardado solo se reescribe tras la primera acción de la persona, para no
-// borrar datos por el mero hecho de abrir la carrera. `errorPassed` es el error de lectura de las aprobadas.
-function cargarExtra(k, errorPassed){
+// borrar datos por el mero hecho de abrir la carrera. `errorPassed` es el error de lectura de las aprobadas
+// y `depuradas` lo que Rules.cleanPassed quitó de las aprobadas ([{codigo, motivo}]).
+function cargarExtra(k, errorPassed, depuradas){
   const r = Registro.desdeGuardado(idx, passed, Progreso.loadExtra(k));
   extra = r.extra;
-  const lista = r.descartes.map(d => (d.codigo && byCode[d.codigo] ? byCode[d.codigo].data.n : d.codigo || "Datos") + ": " + d.motivo);
+  const nombre = d => (d.codigo && byCode[d.codigo] ? byCode[d.codigo].data.n : d.codigo || "Datos");
+  const lista = depuradas.map(d => nombre(d) + " (aprobada): " + d.motivo)
+    .concat(r.descartes.map(d => nombre(d) + ": " + d.motivo));
   if (errorPassed){
     toast("No se pudo leer tu progreso guardado",
       "Motivo: " + esc(errorPassed) + ". No se borró nada del navegador, pero si marcas o cambias algo en esta carrera " +
@@ -247,9 +250,8 @@ function openCareer(k){
   $("notes").innerHTML = COMMON_NOTES.concat(C.notes).map(n=>`<li>${n}</li>`).join("");
   $("tUCTotal").textContent = C.total;
   $("tMatTotal").textContent = Object.keys(byCode).length;
-  // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores)
-  Rules.cleanPassed(idx, passed);
-  cargarExtra(k, leido.error);
+  // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores) y avisa de lo quitado
+  cargarExtra(k, leido.error, Rules.cleanPassed(idx, passed));
   Busqueda.attach(byCode);
   applyPassedStyles();
   updateTracker();

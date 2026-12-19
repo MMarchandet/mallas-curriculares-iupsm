@@ -110,8 +110,12 @@ test('approveMany encadena materias del mismo grupo y reporta las bloqueadas', (
 test('cleanPassed quita códigos inexistentes y los que incumplen prelaciones, en cadena', () => {
   const { idx } = nuevo();
   const passed = new Set(['ZZZ', 'B', 'C', 'D']); // B sin A -> cae B y luego C
-  Rules.cleanPassed(idx, passed);
+  const quitadas = Rules.cleanPassed(idx, passed);
   assert.deepEqual([...passed], ['D']);
+  // Devuelve lo quitado con su motivo, para avisar
+  assert.deepEqual(quitadas.map(q => q.codigo).sort(), ['B', 'C', 'ZZZ']);
+  assert.match(quitadas.find(q => q.codigo === 'ZZZ').motivo, /inexistente/);
+  assert.match(quitadas.find(q => q.codigo === 'C').motivo, /prelaciones/);
 });
 
 test('stats cuenta UC y materias aprobadas', () => {
@@ -212,7 +216,7 @@ test('unpassCascade no arrastra por correquisito, solo por prelación', () => {
 test('cleanPassed no depura por correquisitos pendientes', () => {
   const { idx } = nuevoCo();
   const passed = new Set(['A', 'X2']); // X1 (su correquisito) no está aprobado
-  Rules.cleanPassed(idx, passed);
+  assert.deepEqual(Rules.cleanPassed(idx, passed), []);
   assert.deepEqual([...passed].sort(), ['A', 'X2']);
 });
 
