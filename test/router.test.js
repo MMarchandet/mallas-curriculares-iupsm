@@ -11,20 +11,31 @@ const CAREERS = { civ: { title: 'Ingeniería Civil' }, sis: { title: 'Ingenierí
 
 test('parse reconoce el menú con hash vacío, "#" o "#/"', () => {
   for (const h of ['', '#', '#/', '/', undefined, null]) {
-    assert.deepEqual(Router.parse(h), { id: null, resto: null }, String(h));
+    assert.deepEqual(Router.parse(h), { id: null, resto: null, compartido: null }, String(h));
   }
 });
 
 test('parse extrae el id de la carrera', () => {
-  assert.deepEqual(Router.parse('#/civ'), { id: 'civ', resto: null });
-  assert.deepEqual(Router.parse('#/civ/'), { id: 'civ', resto: null });
-  assert.deepEqual(Router.parse('#civ'), { id: 'civ', resto: null });
-  assert.deepEqual(Router.parse('/civ'), { id: 'civ', resto: null });
+  const sinResto = { resto: null, compartido: null };
+  assert.deepEqual(Router.parse('#/civ'), { id: 'civ', ...sinResto });
+  assert.deepEqual(Router.parse('#/civ/'), { id: 'civ', ...sinResto });
+  assert.deepEqual(Router.parse('#civ'), { id: 'civ', ...sinResto });
+  assert.deepEqual(Router.parse('/civ'), { id: 'civ', ...sinResto });
 });
 
-test('parse devuelve el segundo segmento reservado sin interpretarlo', () => {
-  assert.deepEqual(Router.parse('#/civ/c/AbC-123_x%2F'), { id: 'civ', resto: 'c/AbC-123_x%2F' });
-  assert.deepEqual(Router.parse('#/sis/otra/cosa'), { id: 'sis', resto: 'otra/cosa' });
+test('parse entrega los datos de compartir de "#/<id>/c/<datos>" sin interpretarlos (solo deshace los %-escapes)', () => {
+  assert.deepEqual(Router.parse('#/civ/c/1AbC-123_x.QW5h'), { id: 'civ', resto: 'c/1AbC-123_x.QW5h', compartido: '1AbC-123_x.QW5h' });
+  assert.deepEqual(Router.parse('#/civ/c/AbC%2F'), { id: 'civ', resto: 'c/AbC%2F', compartido: 'AbC/' });
+  assert.equal(Router.parse('#/civ/c/%E0%A4%A').compartido, '%E0%A4%A');
+  assert.equal(Router.parse('civ/c/xyz').compartido, 'xyz');
+});
+
+test('parse ignora otros restos y un "c/" sin datos o sin carrera', () => {
+  assert.deepEqual(Router.parse('#/sis/otra/cosa'), { id: 'sis', resto: 'otra/cosa', compartido: null });
+  for (const h of ['#/civ/c/', '#/civ/c', '#/civ/C/xyz', '#/civ/cx/xyz', '#//c/xyz', '#/civ/x/c/xyz']) {
+    assert.equal(Router.parse(h).compartido, null, h);
+  }
+  assert.equal(Router.parse('#/civ/c/').id, 'civ');
 });
 
 test('parse decodifica el id y tolera escapes mal formados', () => {
@@ -50,15 +61,30 @@ test('format arma el hash y es inverso de parse', () => {
   for (const id of ['civ', 'sis', 'a b', 'ñ/x']) assert.equal(Router.parse(Router.format(id)).id, id);
 });
 
+test('format arma la ruta de compartir y es inversa de parse', () => {
+  assert.equal(Router.format('civ', { compartido: '1AbC-_.x' }), '#/civ/c/1AbC-_.x');
+  assert.equal(Router.format('civ', { compartido: '' }), '#/civ');
+  assert.equal(Router.format('civ', {}), '#/civ');
+  assert.equal(Router.format(null, { compartido: 'xyz' }), '#/');
+  for (const compartido of ['1AbC-_.x', 'a/b', 'ñ %#?']) {
+    const r = Router.parse(Router.format('sis', { compartido }));
+    assert.deepEqual([r.id, r.compartido], ['sis', compartido], compartido);
+  }
+  assert.equal(Router.resolve(Router.format('civ', { compartido: 'xyz' }), CAREERS), 'civ');
+});
+
 test('title distingue el menú de una carrera', () => {
   assert.equal(Router.title(null), Router.TITULO);
   assert.equal(Router.title(CAREERS.civ), 'Ingeniería Civil · ' + Router.TITULO);
 });
 
-test('todas las carreras reales tienen ruta propia', () => {
+test('todas las carreras reales tienen ruta propia y de compartir', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
   const reales = vm.runInNewContext(src + '\nCAREERS');
-  for (const k in reales) assert.equal(Router.resolve(Router.format(k), reales), k);
+  for (const k in reales) {
+    assert.equal(Router.resolve(Router.format(k), reales), k);
+    assert.equal(Router.resolve(Router.format(k, { compartido: '1A' }), reales), k);
+  }
 });
 
 test('TITULO coincide con el <title> de index.html', () => {

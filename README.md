@@ -21,13 +21,29 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - Exportar e importar el progreso en un archivo JSON (botones en el menú principal), útil para respaldarlo o pasarlo a otro navegador. Se exporta la versión 2: `{"version": 2, "carreras": {"<id>": {"aprobadas": [...], "cursando": [...], "notas": {...}, "electivas": {...}}}}`. Se sigue aceptando la versión 1 (`{"version": 1, "carreras": {"<id>": ["<código>", ...]}}`): reemplaza las aprobadas y conserva las materias en curso, notas y electivas guardadas que sigan siendo válidas, avisando de las que no. Al importar se valida la estructura y se descartan, avisando cuántas y por qué, las materias con códigos inexistentes o repetidos, de tipo inválido, o que incumplan prelaciones, correquisitos o UC exigidas, y las materias en curso, notas o electivas inválidas. Si ya hay progreso en alguna carrera del archivo, se pide confirmación antes de sobrescribirlo; las carreras que el archivo no incluye no se tocan.
 - Un aviso de ayuda, mostrado una sola vez (se recuerda en `localStorage`), explica cómo ver prelaciones, aprobar materias y usar el teclado.
 - Modo claro y oscuro: sigue la preferencia del sistema (`prefers-color-scheme`) y el botón de la esquina superior derecha la sobrescribe; la elección se recuerda en `localStorage` (clave `iupsm-tema`). Todos los colores son variables CSS; los de área salen de `PAL` en `js/data.js` y se aclaran/oscurecen en CSS, así que añadir un color a `PAL` no requiere tocar el tema. El contraste de texto es de al menos 4.5:1 en ambos modos (incluidas las materias aprobadas y bloqueadas). Requiere un navegador con `light-dark()` y `color-mix()` (Chrome/Edge 123+, Firefox 120+, Safari 17.5+); en uno anterior la malla no se ve bien.
-- Enlace propio por carrera: el menú es `#/` y cada carrera `#/<id>` (por ejemplo [`#/civ`](https://mmarchandet.github.io/mallas-curriculares-iupsm/#/civ); los ids son las claves de `CAREERS` en `js/data.js`: `sis`, `arq`, `civ`, `ele`, `eln`, `ind`, `mnt`, `dsi`). Abrir una carrera o pulsar "Volver al menú" cambia el hash, así que los botones Atrás y Adelante del navegador alternan entre el menú y las carreras, y al recargar se queda en la misma carrera. El título de la pestaña cambia con la carrera. Un id inexistente muestra el menú y deja la dirección en `#/`. El segmento `#/<id>/c/<datos>` queda reservado para compartir el progreso en el futuro; hoy se ignora.
+- Enlace propio por carrera: el menú es `#/` y cada carrera `#/<id>` (por ejemplo [`#/civ`](https://mmarchandet.github.io/mallas-curriculares-iupsm/#/civ); los ids son las claves de `CAREERS` en `js/data.js`: `sis`, `arq`, `civ`, `ele`, `eln`, `ind`, `mnt`, `dsi`). Abrir una carrera o pulsar "Volver al menú" cambia el hash, así que los botones Atrás y Adelante del navegador alternan entre el menú y las carreras, y al recargar se queda en la misma carrera. El título de la pestaña cambia con la carrera. Un id inexistente muestra el menú y deja la dirección en `#/`. El segmento `#/<id>/c/<datos>` es el enlace para compartir el progreso (ver [Enlace para compartir](#enlace-para-compartir)); `js/router.js` lo reconoce, pero la interfaz todavía no lo abre ni lo genera, así que hoy esa dirección muestra la carrera sin aplicar los datos.
 - Vista previa al compartir el enlace (Open Graph y tarjeta grande de Twitter/X con `img/og.png`, 1200×630), favicon (`img/icon.svg`, y `img/apple-touch-icon.png` de 180×180 para iOS) y color de la barra del navegador (`theme-color`, claro y oscuro). Las URL de `og:image` y `og:url` en `index.html` son absolutas al sitio de GitHub Pages; si cambia la dirección del sitio hay que actualizarlas.
 - Impresión o PDF (Ctrl+P): hoja A4 horizontal con el tablero de la carrera completo en una página, leyenda y colores conservados, siempre en tema claro y sin botones ni controles; las tarjetas no se cortan entre páginas y las notas pasan a la hoja siguiente. Activa «Gráficos de fondo» si tu navegador no lo hace solo.
 
 ## Uso
 
 Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`, incluidos los enlaces `index.html#/civ`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions); publica `index.html`, `css/`, `js/` e `img/`.
+
+## Enlace para compartir
+
+`js/share-codec.js` (`Compartir`) arma y lee los `<datos>` de `#/<id>/c/<datos>`: el estado de cada materia y un nombre opcional. Es lógica pura; la interfaz todavía no lo usa. **Nunca lleva notas, índice académico ni nombres de electivas.**
+
+Formato (versión 1): `1<estados>[.<nombre>]`, solo con los caracteres `A-Z a-z 0-9 - _ .`, que no se escapan en el hash.
+
+- `1`: versión del formato. Una versión desconocida se rechaza.
+- `<estados>`: base64url sin relleno de 2 bytes de huella de la carrera (FNV-1a de sus códigos en el orden de la malla, plegado a 16 bits) seguidos de 2 bits por materia en ese mismo orden (semestre a semestre, del bit más alto al más bajo de cada byte): `00` pendiente, `01` cursando, `10` aprobada; `11` no se usa y los bits sobrantes del último byte van en `0`. La huella hace que un enlace de otra carrera, o de una malla que cambió de materias u orden, se rechace en vez de marcar materias equivocadas.
+- `.<nombre>` (opcional): base64url sin relleno del nombre en UTF-8, de hasta 40 caracteres (unidades UTF-16, como `String.length`). Se sanea al armar y al leer: se quitan los caracteres de control, las marcas de dirección de texto (incluida U+061C), el espacio de ancho cero (U+200B; U+200D se conserva porque une los emojis compuestos), los sustitutos sueltos y `<` `>`, y se unen los espacios. Debe mostrarse con `textContent`.
+
+Ejemplo, Ingeniería Civil con el primer semestre aprobado, Matemáticas II y Álgebra lineal en curso, a nombre de «Ana Pérez»: `#/civ/c/1rCqqqlAAAAAAAAAAAAAAAAAAAA.QW5hIFDDqXJleg`.
+
+Largo del enlace (`#/<id>/c/<datos>`, sin la dirección del sitio): de 31 a 36 caracteres sin nombre y como máximo 197 con un nombre de 40 en el peor caso (40 caracteres de 3 bytes en UTF-8, como `中`; con letras ASCII son 91 y con `ñ` o emoji, 144).
+
+`Compartir.decodificar(carrera, texto)` valida versión, caracteres, longitud, huella, estados y nombre; ante cualquier error devuelve `{ok: false, motivo, error}` (con el texto para el usuario de la tabla `Compartir.ERRORES`) y nunca datos a medias. Si el texto es válido, lo leído pasa por la misma depuración estricta que la importación (`Rules.depurarAprobadas`: prelaciones, correquisitos y UC exigidas; y `Registro.validarExtra`) y devuelve `{ok: true, aprobadas, cursando, nombre, descartes}`, donde `descartes` lista lo que se quitó y por qué. `Compartir.codificar(carrera, {aprobadas, cursando}, nombre)` rechaza códigos que no son de la carrera y nombres de más de 40 caracteres.
 
 ## Fuente de los datos
 
@@ -47,7 +63,8 @@ js/io-ui.js       Botones y flujo de exportar/importar (descarga, lectura del ar
 js/onboarding.js  Aviso de ayuda de la primera visita
 js/search.js      Búsqueda de materias (normalizar y coincide son puras; el resto cablea el DOM)
 js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (Plan)
-js/router.js      Lógica pura sin DOM: rutas con hash #/<id> (parse, resolve, format, title) (Router)
+js/share-codec.js Lógica pura sin DOM: datos del enlace para compartir el progreso (Compartir)
+js/router.js      Lógica pura sin DOM: rutas con hash #/<id> y #/<id>/c/<datos> (parse, resolve, format, title) (Router)
 js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
 js/nav.js         Navegación: cambia entre menú y carrera según el hash, Atrás/Adelante y título de la pestaña
 js/dom.js         Utilidades del DOM: $, esc (escapar HTML) y setArea (colores de área)
@@ -97,7 +114,7 @@ node --test
 ```
 
 - `test/data.test.js` valida los datos: códigos únicos por carrera, prelaciones existentes y a un semestre anterior (salvo materias con nota `nt`), correquisitos existentes y del mismo semestre o anterior, sin ciclos de prelación, suma de UC igual al total y áreas válidas.
-- `test/rules.test.js` prueba la lógica de `js/rules.js` (incluida `availableNow`).
+- `test/rules.test.js` prueba la lógica de `js/rules.js` (incluidas `availableNow` y `depurarAprobadas`).
 - `test/io.test.js` prueba la exportación y la validación de importación de `js/io.js` en las versiones 1 y 2: estructura, tipos, códigos inexistentes, repetidos, prelaciones/UC/correquisitos, materias en curso, notas, electivas y un recorrido con los datos reales.
 - `test/storage.test.js` prueba `js/storage.js` con un `localStorage` en memoria: lectura del formato original, datos dañados o bloqueados (se informan sin tocar lo guardado) y escritura en claves separadas.
 - `test/record.test.js` prueba la lógica de `js/record.js`: estados y sus requisitos, cascada, validación de notas, índice académico, electivas y validación de lo guardado.
@@ -105,7 +122,8 @@ node --test
 - `test/list-view.test.js` prueba la parte pura de `js/list-view.js`: la elección de vista por ancho y preferencia (incluidas preferencias no válidas) y el modelo de filas por semestre (estados, nota, electiva, totales, que no modifica lo que recibe y que las disponibles coinciden con `Rules.availableNow` en las carreras reales).
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
-- `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento reservado, ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse`, una ruta por cada carrera real y que el título base coincide con el de `index.html`.
+- `test/share-codec.test.js` prueba `js/share-codec.js`: ida y vuelta con estados al azar, vacíos y completos en las 8 carreras, largo del enlace con un nombre de 40, saneado del nombre (HTML, emoji, controles), que notas y electivas no viajan, que alterar los bits de cualquier materia nunca descarta nada sin informarlo, y el rechazo de datos dañados, truncados, de versión desconocida o de otra carrera.
+- `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento de compartir `c/<datos>` (y que otros restos se ignoran), ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse` (también con los datos de compartir), una ruta por cada carrera real y que el título base coincide con el de `index.html`.
 
 ### Pruebas E2E (navegador real)
 

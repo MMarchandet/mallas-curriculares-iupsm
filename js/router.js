@@ -4,23 +4,29 @@
 //
 // Formato: #/<id>[/<resto>]
 //   <id>     clave de CAREERS (js/data.js).
-//   <resto>  segundo segmento RESERVADO para uso futuro: compartir el progreso con
-//            "#/<id>/c/<datos>". Hoy el parser solo lo separa y lo devuelve tal cual
-//            (sin decodificar ni validar); la interfaz lo ignora.
+//   <resto>  lo que sigue al id, tal cual. Si es "c/<datos>" es un enlace de compartir el progreso:
+//            el parser entrega <datos> en `compartido` sin interpretarlos (los valida y decodifica
+//            Compartir, js/share-codec.js). Cualquier otro resto se ignora.
 const Router = (() => {
   const TITULO = "Mallas curriculares · IUPSM “Santiago Mariño”";
 
-  // "#/civ/c/xyz" -> {id: "civ", resto: "c/xyz"}; "", "#", "#/" -> {id: null, resto: null}.
+  // Deshace los %-escapes; uno mal formado se deja tal cual (no coincidirá con nada válido).
+  function decodificarSegmento(s){
+    try { return decodeURIComponent(s); } catch (e) { return s; }
+  }
+
+  // "#/civ/c/xyz" -> {id: "civ", resto: "c/xyz", compartido: "xyz"};
+  // "#/civ" -> {id: "civ", resto: null, compartido: null}; "", "#", "#/" -> todo null.
   // Acepta el hash con o sin "#" y con o sin "/" inicial. No valida que el id exista.
   function parse(hash){
     let s = String(hash == null ? "" : hash);
     if (s[0] === "#") s = s.slice(1);
     if (s[0] === "/") s = s.slice(1);
     const corte = s.indexOf("/");
-    let id = corte < 0 ? s : s.slice(0, corte);
+    const id = decodificarSegmento(corte < 0 ? s : s.slice(0, corte));
     const resto = corte < 0 ? "" : s.slice(corte + 1);
-    try { id = decodeURIComponent(id); } catch (e) { /* %-escape mal formado: se deja tal cual y no coincidirá */ }
-    return {id: id || null, resto: resto || null};
+    const compartido = resto.startsWith("c/") ? decodificarSegmento(resto.slice(2)) : "";
+    return {id: id || null, resto: resto || null, compartido: (id && compartido) || null};
   }
 
   // Id de carrera válido según el hash, o null (menú) si falta o no existe en `careers`.
@@ -30,9 +36,12 @@ const Router = (() => {
     return id !== null && careers && Object.prototype.hasOwnProperty.call(careers, id) ? id : null;
   }
 
-  // Hash de una ruta: format(null) -> "#/", format("civ") -> "#/civ".
-  function format(id){
-    return "#/" + (id ? encodeURIComponent(id) : "");
+  // Hash de una ruta: format(null) -> "#/", format("civ") -> "#/civ",
+  // format("civ", {compartido: "1Abc"}) -> "#/civ/c/1Abc" (sin id, el compartido no se usa).
+  function format(id, opciones){
+    if (!id) return "#/";
+    const compartido = opciones && opciones.compartido;
+    return "#/" + encodeURIComponent(id) + (compartido ? "/c/" + encodeURIComponent(compartido) : "");
   }
 
   // Título de la pestaña: el general en el menú y "<carrera> · <general>" en una carrera.

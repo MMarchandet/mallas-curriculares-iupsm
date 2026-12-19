@@ -220,6 +220,25 @@ test('cleanPassed no depura por correquisitos pendientes', () => {
   assert.deepEqual([...passed].sort(), ['A', 'X2']);
 });
 
+test('depurarAprobadas quita en cadena por prelaciones, UC y correquisitos, y lo informa', () => {
+  const { idx } = nuevo();
+  const passed = new Set(['B', 'C', 'D', 'E']); // B sin A -> cae B, luego C; E exige 5 UC y queda D (2)
+  const quitadas = Rules.depurarAprobadas(idx, passed);
+  assert.deepEqual([...passed], ['D']);
+  assert.deepEqual(quitadas.map(q => q.codigo).sort(), ['B', 'C', 'E']);
+  assert.ok(quitadas.every(q => /prelaciones, correquisitos o UC/.test(q.motivo)));
+  const co = nuevoCo();
+  const conCo = new Set(['X1']); // X1 sin prelaciones, pero su correquisito X2 exige A -> cae
+  assert.deepEqual(Rules.depurarAprobadas(co.idx, conCo).map(q => q.codigo), ['X1']);
+});
+
+test('depurarAprobadas no toca un progreso válido, incluido un par de correquisitos', () => {
+  const { idx } = nuevoCo();
+  const passed = new Set(['A', 'X1', 'X2']);
+  assert.deepEqual(Rules.depurarAprobadas(idx, passed), []);
+  assert.deepEqual([...passed].sort(), ['A', 'X1', 'X2']);
+});
+
 test('availableNow: sin aprobadas solo están disponibles las materias sin requisitos', () => {
   const { idx, passed } = nuevo();
   // E exige 5 UC, así que no está disponible
