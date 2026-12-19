@@ -17,16 +17,24 @@ function savePassed(){
     toast("No se pudo guardar tu progreso", "El navegador bloqueó el almacenamiento local (¿modo privado o sin espacio?). Tu avance seguirá visible hasta que cierres la página.", "warn");
   }
 }
-function loadPassed(k){ return Progreso.load(k); }
-// Carga cursando, notas y electivas ya validados contra las aprobadas; avisa y guarda si hubo que descartar algo.
-function cargarExtra(k){
+function loadPassed(k){ return Progreso.load(k).passed; }
+// Carga cursando, notas y electivas ya validados contra las aprobadas y avisa de lo que no se pudo usar.
+// No guarda nada: lo guardado solo se reescribe tras la primera acción de la persona, para no
+// borrar datos por el mero hecho de abrir la carrera. `errorPassed` es el error de lectura de las aprobadas.
+function cargarExtra(k, errorPassed){
   const r = Registro.desdeGuardado(idx, passed, Progreso.loadExtra(k));
   extra = r.extra;
-  if (!r.descartes.length) return;
-  toast("Se descartaron " + r.descartes.length + " dato(s) guardados no válidos",
-    "No cuadraban con tus materias aprobadas o estaban dañados:", "warn",
-    r.descartes.map(d => (d.codigo && byCode[d.codigo] ? byCode[d.codigo].data.n : d.codigo || "Datos") + ": " + d.motivo));
-  savePassed();
+  const lista = r.descartes.map(d => (d.codigo && byCode[d.codigo] ? byCode[d.codigo].data.n : d.codigo || "Datos") + ": " + d.motivo);
+  if (errorPassed){
+    toast("No se pudo leer tu progreso guardado",
+      "Motivo: " + esc(errorPassed) + ". No se borró nada del navegador, pero si marcas o cambias algo en esta carrera " +
+      "se guardará encima. Si tienes un respaldo, impórtalo desde el menú." +
+      (lista.length ? " Sin las aprobadas tampoco se pueden mostrar estos datos:" : ""), "err", lista);
+    return;
+  }
+  if (!lista.length) return;
+  toast("Se ignoraron " + lista.length + " dato(s) guardados no válidos",
+    "No cuadran con tus materias aprobadas o están dañados; dejarán de guardarse en cuanto cambies algo en esta carrera:", "warn", lista);
 }
 function careerStats(k){ return Rules.stats(CAREERS[k], loadPassed(k)); }
 // Atajo de las reglas puras sobre el estado actual
@@ -105,7 +113,8 @@ function showMenu(){
 function openCareer(k){
   current = k;
   const C = CAREERS[k];
-  passed = loadPassed(k);
+  const leido = Progreso.load(k);
+  passed = leido.passed;
   $("menu").style.display = "none";
   $("app").style.display = "block";
   $("hTitle").textContent = "Malla curricular · " + C.title;
@@ -240,7 +249,7 @@ function openCareer(k){
   $("tMatTotal").textContent = Object.keys(byCode).length;
   // Depura progreso guardado que no cumpla las prelaciones (de sesiones anteriores)
   Rules.cleanPassed(idx, passed);
-  cargarExtra(k);
+  cargarExtra(k, leido.error);
   Busqueda.attach(byCode);
   applyPassedStyles();
   updateTracker();

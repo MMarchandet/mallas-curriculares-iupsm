@@ -17,7 +17,7 @@
     const progreso = {}, extras = {};
     let total = 0, cursando = 0, notas = 0;
     for (const k in CAREERS){
-      progreso[k] = Progreso.load(k);
+      progreso[k] = Progreso.load(k).passed;
       extras[k] = extraGuardado(k, progreso[k]).extra;
       total += progreso[k].size; cursando += extras[k].cursando.size; notas += extras[k].notas.size;
     }
@@ -89,8 +89,9 @@
     if (res.error){ toast("No se pudo importar", esc(res.error), "err"); informar("Importación fallida: " + res.error); return; }
     // Si va a reemplazar progreso existente de alguna carrera del archivo, se pide confirmación
     const existentes = Object.keys(res.carreras).filter(k => {
-      const passed = Progreso.load(k);
-      return passed.size > 0 || Registro.tieneDatos(extraGuardado(k, passed).extra);
+      // Datos ilegibles también cuentan como progreso existente: no se sobrescriben sin preguntar
+      const leido = Progreso.load(k);
+      return leido.error || leido.passed.size > 0 || Registro.tieneDatos(extraGuardado(k, leido.passed).extra);
     });
     if (existentes.length){
       askConfirm("¿Sobrescribir tu progreso?",

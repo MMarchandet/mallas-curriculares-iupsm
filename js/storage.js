@@ -5,12 +5,19 @@
 const Progreso = {
   key(k){ return "iupsm-passed-" + k; },
   keyExtra(k){ return "iupsm-extra-" + k; },
-  // Devuelve un Set de códigos aprobados; ante datos ausentes o corruptos, un Set vacío.
+  // Devuelve {passed: Set de códigos aprobados} o, si lo guardado no se pudo leer (dañado, con otro
+  // formato o almacenamiento bloqueado), {passed: Set vacío, error: texto}. Quien llama decide cómo avisar;
+  // aquí nunca se borra ni se reescribe lo guardado.
   load(k){
     try {
-      const v = JSON.parse(localStorage.getItem(this.key(k)) || "[]");
-      return new Set(Array.isArray(v) ? v : []);
-    } catch(e){ return new Set(); }
+      const txt = localStorage.getItem(this.key(k));
+      if (txt == null) return {passed: new Set()};
+      const v = JSON.parse(txt);
+      if (!Array.isArray(v)) return {passed: new Set(), error: "la lista de materias aprobadas guardada no tiene el formato esperado"};
+      return {passed: new Set(v)};
+    } catch(e){
+      return {passed: new Set(), error: "no se pudo leer la lista de materias aprobadas guardada (está dañada o el navegador bloqueó el acceso)"};
+    }
   },
   // Devuelve true si se pudo guardar y false si el navegador lo impidió.
   save(k, passed){
@@ -33,3 +40,5 @@ const Progreso = {
     catch(e){ return false; }
   }
 };
+
+if (typeof module !== "undefined" && module.exports) module.exports = Progreso;
