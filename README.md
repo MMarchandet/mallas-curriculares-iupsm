@@ -64,6 +64,7 @@ js/onboarding.js  Aviso de ayuda de la primera visita
 js/search.js      Búsqueda de materias (normalizar y coincide son puras; el resto cablea el DOM)
 js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (Plan)
 js/share-codec.js Lógica pura sin DOM: datos del enlace para compartir el progreso (Compartir)
+js/share-image.js Imagen PNG del progreso para compartir: diseño puro (resumen, disenar) y dibujo en canvas (ImagenCompartir)
 js/router.js      Lógica pura sin DOM: rutas con hash #/<id> y #/<id>/c/<datos> (parse, resolve, format, title) (Router)
 js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
 js/nav.js         Navegación: cambia entre menú y carrera según el hash, Atrás/Adelante y título de la pestaña
@@ -123,6 +124,7 @@ node --test
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
 - `test/share-codec.test.js` prueba `js/share-codec.js`: ida y vuelta con estados al azar, vacíos y completos en las 8 carreras, largo del enlace con un nombre de 40, saneado del nombre (HTML, emoji, controles), que notas y electivas no viajan, que alterar los bits de cualquier materia nunca descarta nada sin informarlo, y el rechazo de datos dañados, truncados, de versión desconocida o de otra carrera.
+- `test/share-image.test.js` prueba la parte pura de `js/share-image.js` con un medidor de texto falso: los números del progreso, una celda por materia en el orden de la malla con el color y la marca de su estado, sin solaparse y dentro de la imagen, los textos (carrera, nombre solo si lo hay, %, UC, materias, leyenda y sitio) dentro del ancho, el ajuste de un nombre largo (sin partir emojis) y que no modifica el estado recibido.
 - `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento de compartir `c/<datos>` (y que otros restos se ignoran), ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse` (también con los datos de compartir), una ruta por cada carrera real y que el título base coincide con el de `index.html`.
 
 ### Pruebas E2E (navegador real)
