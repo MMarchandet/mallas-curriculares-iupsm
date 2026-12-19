@@ -184,8 +184,16 @@ const Registro = (() => {
     return {extra, descartes};
   }
 
+  // Valida lo leído de localStorage (resultado de Progreso.loadExtra: {raw, error?}).
+  // Un error de lectura se informa como un descarte más. Devuelve {extra, descartes}.
+  function desdeGuardado(idx, passed, leido){
+    const r = validarExtra(idx, passed, leido ? leido.raw : null);
+    if (leido && leido.error) r.descartes.push({codigo: null, motivo: leido.error});
+    return r;
+  }
+
   return {ESCALA, MAX_ELECTIVA, vacio, esElectiva, notaValida, parseNota, parseElectiva, estado, canCursar,
-          depurar, cambiarEstado, indice, resumenCursando, tieneDatos, serializar, validarExtra};
+          depurar, cambiarEstado, indice, resumenCursando, tieneDatos, serializar, validarExtra, desdeGuardado};
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Registro;

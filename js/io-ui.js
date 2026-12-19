@@ -10,10 +10,7 @@
   // Cursando, notas y electivas guardados de una carrera, validados contra sus aprobadas.
   // Devuelve {extra, descartes} (ver Registro.validarExtra); un error de lectura cuenta como descarte.
   function extraGuardado(k, passed){
-    const leido = Progreso.loadExtra(k);
-    const r = Registro.validarExtra(Rules.buildIndex(CAREERS[k]), passed, leido.raw);
-    if (leido.error) r.descartes.push({codigo: null, motivo: leido.error});
-    return r;
+    return Registro.desdeGuardado(Rules.buildIndex(CAREERS[k]), passed, Progreso.loadExtra(k));
   }
 
   function exportar(){

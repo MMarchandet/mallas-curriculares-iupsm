@@ -240,3 +240,12 @@ test('validarExtra descarta en curso que no cumplen requisitos', () => {
   assert.deepEqual([...r.extra.cursando], ['A']);
   assert.deepEqual(r.descartes.map(d => d.codigo), ['B', 'Y']);
 });
+
+test('desdeGuardado valida lo leído y suma el error de lectura como descarte', () => {
+  const ok = Reg.desdeGuardado(idx, new Set(['A']), { raw: { notas: { A: 12 } } });
+  assert.deepEqual(ok.descartes, []);
+  assert.equal(ok.extra.notas.get('A'), 12);
+  const mal = Reg.desdeGuardado(idx, new Set(), { raw: null, error: 'dañado' });
+  assert.deepEqual(mal.descartes, [{ codigo: null, motivo: 'dañado' }]);
+  assert.equal(Reg.tieneDatos(mal.extra), false);
+});
