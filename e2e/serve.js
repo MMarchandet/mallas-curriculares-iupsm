@@ -35,6 +35,26 @@ function resolverArchivo(pathname) {
   return archivo;
 }
 
+// Solo para pruebas (playwright.config.js pone E2E_VERSION_SW=1): la cookie e2e-sw-version reemplaza la VERSION
+// de sw.js, como hace el despliegue con el SHA, para simular una versión nueva sin tocar el archivo.
+// Las cookies son de cada contexto del navegador, así que dos pruebas en paralelo no se pisan.
+const VERSION_POR_COOKIE = process.env.E2E_VERSION_SW === "1";
+const ARCHIVO_SW = path.join(RAIZ, "sw.js");
+
+function versionPedida(req) {
+  const m = /(?:^|;\s*)e2e-sw-version=([A-Za-z0-9_-]+)/.exec(req.headers.cookie || "");
+  return m ? m[1] : null;
+}
+
+function responderSwConVersion(req, res, version) {
+  fs.readFile(ARCHIVO_SW, "utf8", (err, texto) => {
+    if (err) return responder404(res);
+    const cuerpo = Buffer.from(texto.replace(/^const VERSION = "dev";(?=\r?$)/m, `const VERSION = "${version}";`));
+    res.writeHead(200, { "Content-Type": MIME[".js"], "Content-Length": cuerpo.length, "Cache-Control": "no-store" });
+    res.end(req.method === "HEAD" ? undefined : cuerpo);
+  });
+}
+
 function responder404(res) {
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("404 · No encontrado");
@@ -49,6 +69,8 @@ const servidor = http.createServer((req, res) => {
   }
   const archivo = resolverArchivo(pathname);
   if (!archivo) return responder404(res);
+  const version = VERSION_POR_COOKIE && archivo === ARCHIVO_SW ? versionPedida(req) : null;
+  if (version) return responderSwConVersion(req, res, version);
   fs.stat(archivo, (err, info) => {
     if (err || !info.isFile()) return responder404(res);
     const tipo = MIME[path.extname(archivo).toLowerCase()] || "application/octet-stream";
