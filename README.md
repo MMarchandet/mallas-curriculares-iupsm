@@ -7,13 +7,17 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - 8 carreras: Ingeniería de Sistemas, Arquitectura (41), Civil (42), Eléctrica (43), Electrónica (44), Industrial (45), Mantenimiento Mecánico (46) y Diseño Industrial (48).
 - Prelaciones conectadas con flechas y resaltado al seleccionar una materia. Los correquisitos (campo `co` en `js/data.js`: se aprueban antes o junto con la materia) se dibujan con líneas punteadas y no arrastran al desmarcar; el campo opcional `nt` muestra una nota en la tarjeta.
 - Marcado de materias aprobadas (una a una o por semestre) con contador de unidades de crédito.
+- Tres estados por materia: pendiente, en curso ("cursando") o aprobada. Al fijar una materia (clic, toque, o Enter/espacio con el teclado) aparece debajo un panel con los botones Aprobar, Cursando y Quitar (de al menos 40 px de alto, también en el teléfono); Escape lo cierra. Marcar una materia como en curso exige lo mismo que aprobarla (prelaciones aprobadas, correquisitos aprobados o cursados a la vez y UC exigidas). Las materias en curso llevan la etiqueta "EN CURSO" y un anillo azul (no dependen solo del color), tienen entrada en la leyenda y un contador "N cursando · X UC". Aprobar una materia en curso la pasa a aprobada.
+- Cascada al desmarcar: quitar una aprobada desmarca las aprobadas que dependían de ella por prelación, quita de "en curso" las que dejaron de cumplir sus requisitos (prelaciones o UC) y borra las notas de las materias que ya no están aprobadas; un aviso lista todo lo que se perdió.
+- Notas e índice académico: cada materia aprobada admite una nota opcional (entero o con un decimal, con punto o coma). El índice académico es el promedio de las notas ponderado por UC, se muestra con 2 decimales en la barra de progreso junto con cuántas materias tienen nota. **Supuesto configurable:** escala de 1 a 20 con nota aprobatoria 10, definida en la constante `ESCALA` de `js/record.js`; una nota menor que la aprobatoria se rechaza con aviso, porque la materia está aprobada. Las materias de 0 UC pueden tener nota pero no pesan en el índice.
+- Electivas: en las materias electivas (nombre que empieza por "Electiva" o prelación `*`) se puede escribir el nombre de la electiva cursada (hasta 80 caracteres), que se muestra en la tarjeta.
 - Validación de prelaciones y de UC acumuladas: no permite aprobar una materia sin cumplir sus requisitos, e indica qué falta.
 - Materias disponibles ahora: las no aprobadas cuyas prelaciones, correquisitos aprobables y UC exigidas ya se cumplen se marcan con borde verde y la etiqueta "DISPONIBLE" (no depende solo del color), tienen entrada en la leyenda y un contador "N disponibles".
 - Búsqueda por nombre o código, sin distinguir tildes ni mayúsculas: atenúa las materias que no coinciden. Se maneja con teclado (Enter salta a la primera coincidencia, Escape o el botón "Limpiar" borran la búsqueda).
 - Ruta crítica: calcula la cadena más larga de prelaciones pendientes y muestra el mínimo de semestres para terminar; el botón "Resaltar ruta crítica" marca esas materias en la malla. Un correquisito permite cursar ambas materias en el mismo semestre. No considera las prelaciones por UC acumuladas.
 - Simulador de semestre: permite elegir materias disponibles y muestra el total de UC y horas. Avisa si una elegida no cumple prelaciones (deben estar aprobadas) o correquisitos (aprobados o elegidos juntos). Es un estado aparte: no modifica lo aprobado ni se guarda.
-- Diseño adaptable a computador, tablet y teléfono. El progreso se guarda en el navegador de cada usuario.
-- Exportar e importar el progreso en un archivo JSON (botones en el menú principal), útil para respaldarlo o pasarlo a otro navegador. El formato es `{"version": 1, "carreras": {"<id>": ["<código>", ...]}}`. Al importar se valida la estructura y se descartan, avisando cuántas y por qué, las materias con códigos inexistentes o repetidos, de tipo inválido, o que incumplan prelaciones, correquisitos o UC exigidas. Si ya hay progreso en alguna carrera del archivo, se pide confirmación antes de sobrescribirlo; las carreras que el archivo no incluye no se tocan.
+- Diseño adaptable a computador, tablet y teléfono. El progreso se guarda en el navegador de cada usuario, por carrera, en dos claves de `localStorage`: `iupsm-passed-<id>` (arreglo de códigos aprobados, el formato original, que no cambia) e `iupsm-extra-<id>` (`{"cursando": [...], "notas": {"<código>": 15.5}, "electivas": {"<código>": "<nombre>"}}`). Lo guardado se valida al leerlo: lo que no cuadra con las materias aprobadas o está dañado se descarta y se avisa.
+- Exportar e importar el progreso en un archivo JSON (botones en el menú principal), útil para respaldarlo o pasarlo a otro navegador. Se exporta la versión 2: `{"version": 2, "carreras": {"<id>": {"aprobadas": [...], "cursando": [...], "notas": {...}, "electivas": {...}}}}`. Se sigue aceptando la versión 1 (`{"version": 1, "carreras": {"<id>": ["<código>", ...]}}`): reemplaza las aprobadas y conserva las materias en curso, notas y electivas guardadas que sigan siendo válidas, avisando de las que no. Al importar se valida la estructura y se descartan, avisando cuántas y por qué, las materias con códigos inexistentes o repetidos, de tipo inválido, o que incumplan prelaciones, correquisitos o UC exigidas, y las materias en curso, notas o electivas inválidas. Si ya hay progreso en alguna carrera del archivo, se pide confirmación antes de sobrescribirlo; las carreras que el archivo no incluye no se tocan.
 - Un aviso de ayuda, mostrado una sola vez (se recuerda en `localStorage`), explica cómo ver prelaciones, aprobar materias y usar el teclado.
 - Modo claro y oscuro: sigue la preferencia del sistema (`prefers-color-scheme`) y el botón de la esquina superior derecha la sobrescribe; la elección se recuerda en `localStorage` (clave `iupsm-tema`). Todos los colores son variables CSS; los de área salen de `PAL` en `js/data.js` y se aclaran/oscurecen en CSS, así que añadir un color a `PAL` no requiere tocar el tema. El contraste de texto es de al menos 4.5:1 en ambos modos (incluidas las materias aprobadas y bloqueadas). Requiere un navegador con `light-dark()` y `color-mix()` (Chrome/Edge 123+, Firefox 120+, Safari 17.5+); en uno anterior la malla no se ve bien.
 - Impresión o PDF (Ctrl+P): hoja A4 horizontal con el tablero de la carrera completo en una página, leyenda y colores conservados, siempre en tema claro y sin botones ni controles; las tarjetas no se cortan entre páginas y las notas pasan a la hoja siguiente. Activa «Gráficos de fondo» si tu navegador no lo hace solo.
@@ -34,6 +38,7 @@ css/styles.css    Estilos (variables de tema claro/oscuro y @media print)
 js/data.js        Datos: paleta, notas comunes y CAREERS (carreras, semestres, materias, prelaciones)
 js/storage.js     Persistencia del progreso en localStorage (Progreso)
 js/rules.js       Lógica pura sin DOM: prelaciones, UC acumuladas, cascada de desmarcado (Rules)
+js/record.js      Lógica pura sin DOM: estado en curso, notas, índice académico, electivas y su validación (Registro)
 js/io.js          Validación pura de la exportación/importación del progreso (ProgresoIO)
 js/io-ui.js       Botones y flujo de exportar/importar (descarga, lectura del archivo, confirmación y avisos)
 js/onboarding.js  Aviso de ayuda de la primera visita
@@ -41,10 +46,11 @@ js/search.js      Búsqueda de materias (normalizar y coincide son puras; el res
 js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (Plan)
 js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
 js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos y accesibilidad
+js/record-ui.js   Panel de acciones de la materia fijada (Aprobar, Cursando, Quitar, nota y electiva)
 test/             Pruebas con el runner integrado de Node
 ```
 
-`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `ui.js` y al final `io-ui.js` (que usa funciones de `ui.js`).
+`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `ui.js`, `record-ui.js` y al final `io-ui.js` (estos dos últimos usan funciones de `ui.js`).
 
 ## Tests
 
@@ -56,7 +62,8 @@ node --test
 
 - `test/data.test.js` valida los datos: códigos únicos por carrera, prelaciones existentes y a un semestre anterior (salvo materias con nota `nt`), correquisitos existentes y del mismo semestre o anterior, sin ciclos de prelación, suma de UC igual al total y áreas válidas.
 - `test/rules.test.js` prueba la lógica de `js/rules.js` (incluida `availableNow`).
-- `test/io.test.js` prueba la validación de importación de `js/io.js`: estructura, tipos, códigos inexistentes, repetidos, prelaciones/UC/correquisitos y un recorrido con los datos reales.
+- `test/io.test.js` prueba la exportación y la validación de importación de `js/io.js` en las versiones 1 y 2: estructura, tipos, códigos inexistentes, repetidos, prelaciones/UC/correquisitos, materias en curso, notas, electivas y un recorrido con los datos reales.
+- `test/record.test.js` prueba la lógica de `js/record.js`: estados y sus requisitos, cascada, validación de notas, índice académico, electivas y validación de lo guardado.
 - `test/search.test.js` prueba la normalización y la coincidencia de `js/search.js`.
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
