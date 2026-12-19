@@ -17,7 +17,7 @@ function openCareer(k){
   $("hSub").style.display = "none";
   $("hChips").innerHTML = `<span>${esc(C.plan)}</span><span>${C.sem.length} semestres</span><span>${esc(C.total)} unidades de crédito</span>`;
   pintarLeyenda(C);
-  // Board
+  // Tablero: una columna por semestre con sus tarjetas
   const board = $("board");
   board.innerHTML = '<svg id="wires"></svg>';
   board.style.setProperty("--cols", C.sem.length); // lo usa @media print para ajustar el ancho a la hoja
@@ -39,78 +39,21 @@ function openCareer(k){
                   btn: col.querySelector(".sembtn")});
     courses.forEach(cu => {
       const A = PAL[C.areas[cu.a][1]];
-      const th = cu.ht + cu.hp + cu.hl;
-      let pre;
-      if (cu.p.length) {
-        pre = "<b>P:</b> " + cu.p.map(x=>`<span class="pill">${esc(x)}</span>`).join("") + (cu.px?` <b>+</b> ${esc(cu.px)}`:"");
-      } else {
-        pre = cu.px ? `<b>P:</b> ${esc(cu.px)}` : "<b>P:</b> S/P";
-      }
-      if (cu.co && cu.co.length){
-        pre += `<div class="co" title="Correquisito: se aprueba antes o junto con esta materia"><b>Correquisito:</b> ` +
-               cu.co.map(x=>`<span class="pill">${esc(x)}</span>`).join("") + `</div>`;
-      }
-      if (cu.nt) pre += `<div class="nt">${esc(cu.nt)}</div>`;
-      const el = document.createElement("div");
-      el.className = "card themed";
-      el.dataset.code = cu.c;
-      el.tabIndex = 0;
-      el.setAttribute("role", "button");
-      el.setAttribute("aria-pressed", "false");
-      el.setAttribute("aria-label", cu.n + ", código " + cu.c + ". Fijar resaltado y mostrar acciones");
-      setArea(el, A);
-      el.innerHTML =
-        `<button class="passbtn" title="Marcar como aprobada" aria-label="Aprobada: ${esc(cu.n)}" aria-pressed="false">✓</button>` +
-        `<div class="name">${esc(cu.n)}</div>` +
-        `<div class="code">${esc(cu.c)}</div>` +
-        `<div class="reg"></div>` +
-        `<div class="row">
-           <span class="cell"><b>${esc(cu.ht)}</b><i>HT</i></span>
-           <span class="cell"><b>${esc(cu.hp)}</b><i>HP</i></span>
-           <span class="cell"><b>${esc(cu.hl)}</b><i>HL</i></span>
-           <span class="cell"><b>${esc(th)}</b><i>TH</i></span>
-           <span class="ucball">${esc(cu.uc)}</span>
-         </div>` +
-        `<div class="pre">${pre}</div>`;
+      const el = crearTarjeta(cu, A);
       col.appendChild(el);
       byCode[cu.c] = {data:cu, el, main:A};
     });
     board.appendChild(col);
   });
-  // Events
-  for (const c in byCode){
-    const el = byCode[c].el;
-    el.addEventListener("mouseenter", () => { if (!pinned) setFocus(c); });
-    el.addEventListener("mouseleave", () => { if (!pinned) clearFocus(); });
-    const togglePin = () => {
-      if (pinned === c) unpin();
-      else pin(c);
-    };
-    el.addEventListener("click", (e) => { e.stopPropagation(); togglePin(); });
-    el.addEventListener("keydown", (e) => {
-      // Escape sobre la tarjeta fijada cierra sus acciones
-      if (e.key === "Escape" && pinned === c){ e.preventDefault(); unpin(); el.focus(); return; }
-      // Solo si el foco está en la tarjeta (no en el botón ✓ interno)
-      if (e.target !== el || (e.key !== "Enter" && e.key !== " ")) return;
-      e.preventDefault();
-      e.stopPropagation();
-      togglePin();
-    });
-    el.addEventListener("focus", () => { if (!pinned) setFocus(c); });
-    el.addEventListener("blur", () => { if (!pinned) clearFocus(); });
-    el.querySelector(".passbtn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      // ✓ aprueba (también una materia en curso) o, si ya está aprobada, la deja pendiente
-      setEstado(c, passed.has(c) ? "pendiente" : "aprobada");
-    });
-  }
+  // Eventos (después de crear todas las tarjetas)
+  for (const c in byCode) conectarTarjeta(c);
   semCols.forEach(sc => {
     sc.btn.addEventListener("click", (e) => {
       e.stopPropagation();
       alternarSemestre(sc.codes);
     });
   });
-  // Notes + totals
+  // Notas y totales
   $("totalLine").textContent = `Total de unidades de crédito de la carrera: ${C.total}`;
   // Las notas son HTML estático de js/data.js (usan <b>); no incluyen datos del usuario.
   $("notes").innerHTML = COMMON_NOTES.concat(C.notes).map(n=>`<li>${n}</li>`).join("");
@@ -124,6 +67,71 @@ function openCareer(k){
   requestAnimationFrame(drawWires);
   window.scrollTo(0,0);
   Onboarding.mostrar();
+}
+
+// Crea la tarjeta de una materia (sin eventos): nombre, código, horas, UC, prelaciones y correquisitos.
+function crearTarjeta(cu, A){
+  const th = cu.ht + cu.hp + cu.hl;
+  let pre;
+  if (cu.p.length) {
+    pre = "<b>P:</b> " + cu.p.map(x=>`<span class="pill">${esc(x)}</span>`).join("") + (cu.px?` <b>+</b> ${esc(cu.px)}`:"");
+  } else {
+    pre = cu.px ? `<b>P:</b> ${esc(cu.px)}` : "<b>P:</b> S/P";
+  }
+  if (cu.co && cu.co.length){
+    pre += `<div class="co" title="Correquisito: se aprueba antes o junto con esta materia"><b>Correquisito:</b> ` +
+           cu.co.map(x=>`<span class="pill">${esc(x)}</span>`).join("") + `</div>`;
+  }
+  if (cu.nt) pre += `<div class="nt">${esc(cu.nt)}</div>`;
+  const el = document.createElement("div");
+  el.className = "card themed";
+  el.dataset.code = cu.c;
+  el.tabIndex = 0;
+  el.setAttribute("role", "button");
+  el.setAttribute("aria-pressed", "false");
+  el.setAttribute("aria-label", cu.n + ", código " + cu.c + ". Fijar resaltado y mostrar acciones");
+  setArea(el, A);
+  el.innerHTML =
+    `<button class="passbtn" title="Marcar como aprobada" aria-label="Aprobada: ${esc(cu.n)}" aria-pressed="false">✓</button>` +
+    `<div class="name">${esc(cu.n)}</div>` +
+    `<div class="code">${esc(cu.c)}</div>` +
+    `<div class="reg"></div>` +
+    `<div class="row">
+           <span class="cell"><b>${esc(cu.ht)}</b><i>HT</i></span>
+           <span class="cell"><b>${esc(cu.hp)}</b><i>HP</i></span>
+           <span class="cell"><b>${esc(cu.hl)}</b><i>HL</i></span>
+           <span class="cell"><b>${esc(th)}</b><i>TH</i></span>
+           <span class="ucball">${esc(cu.uc)}</span>
+         </div>` +
+    `<div class="pre">${pre}</div>`;
+  return el;
+}
+// Eventos de una tarjeta: resaltado al pasar o enfocar, fijar con clic/Enter/espacio, Escape y el botón ✓.
+function conectarTarjeta(c){
+  const el = byCode[c].el;
+  el.addEventListener("mouseenter", () => { if (!pinned) setFocus(c); });
+  el.addEventListener("mouseleave", () => { if (!pinned) clearFocus(); });
+  const togglePin = () => {
+    if (pinned === c) unpin();
+    else pin(c);
+  };
+  el.addEventListener("click", (e) => { e.stopPropagation(); togglePin(); });
+  el.addEventListener("keydown", (e) => {
+    // Escape sobre la tarjeta fijada cierra sus acciones
+    if (e.key === "Escape" && pinned === c){ e.preventDefault(); unpin(); el.focus(); return; }
+    // Solo si el foco está en la tarjeta (no en el botón ✓ interno)
+    if (e.target !== el || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    togglePin();
+  });
+  el.addEventListener("focus", () => { if (!pinned) setFocus(c); });
+  el.addEventListener("blur", () => { if (!pinned) clearFocus(); });
+  el.querySelector(".passbtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    // ✓ aprueba (también una materia en curso) o, si ya está aprobada, la deja pendiente
+    setEstado(c, passed.has(c) ? "pendiente" : "aprobada");
+  });
 }
 
 function applyPassedStyles(){
