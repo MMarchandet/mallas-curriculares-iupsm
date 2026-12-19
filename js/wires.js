@@ -102,7 +102,7 @@ function clearFocus(){
   }
   paths.forEach(p => p.classList.remove("hi"));
 }
-// Fijar una materia resalta sus relaciones y muestra el panel de acciones (js/record-ui.js)
+// Fijar una materia resalta sus relaciones y muestra su panel de acciones (lo pinta renderActs de js/actions.js con js/record-ui.js)
 function pin(code){
   pinned = code;
   renderActs();
