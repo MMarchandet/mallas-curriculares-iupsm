@@ -49,13 +49,39 @@ js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (P
 js/router.js      Lógica pura sin DOM: rutas con hash #/<id> (parse, resolve, format, title) (Router)
 js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
 js/nav.js         Navegación: cambia entre menú y carrera según el hash, Atrás/Adelante y título de la pestaña
-js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos y accesibilidad
+js/dom.js         Utilidades del DOM: $, esc (escapar HTML) y setArea (colores de área)
+js/toast.js       Avisos breves (toast)
+js/confirm.js     Modal de confirmación propio (askConfirm)
+js/state.js       Estado compartido de la carrera abierta (ver más abajo)
+js/progress-ui.js Carga y guardado del progreso de la carrera abierta, con sus avisos
+js/wires.js       Flechas SVG de prelaciones y correquisitos, resaltado y materia fijada (pin/unpin)
+js/plan-ui.js     Interfaz de la ruta crítica y del simulador de semestre
+js/actions.js     Acciones de registro: aprobar, cursar o quitar materias y semestres, nota, electiva y avisos de cascada
+js/tracker.js     Barra de progreso (UC, materias, índice, en curso) y botón Reiniciar
+js/menu.js        Menú de carreras con su avance y botón "Volver al menú"
+js/legend.js      Leyenda de áreas y estados de la carrera abierta
+js/board.js       Tablero de la carrera: columnas, tarjetas y sus eventos, y estado visual de cada tarjeta
 js/record-ui.js   Panel de acciones de la materia fijada (Aprobar, Cursando, Quitar, nota y electiva)
 img/              Imagen para compartir (og.png), favicon (icon.svg) e icono de iOS (apple-touch-icon.png)
 test/             Pruebas con el runner integrado de Node
 ```
 
-`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`, `ui.js`, `record-ui.js`, `io-ui.js` (estos dos usan funciones de `ui.js`) y al final `nav.js`, que abre la vista inicial.
+`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. Los demás son scripts clásicos con `defer` (sin módulos, para que funcione desde `file://`) que comparten el ámbito global, y el orden de carga en `index.html` importa: primero la lógica pura y los datos (`data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`); después la interfaz (`dom.js`, `toast.js`, `confirm.js`, `state.js`, `progress-ui.js`, `wires.js`, `plan-ui.js`, `actions.js`, `tracker.js`, `menu.js`, `legend.js`, `board.js`, `record-ui.js`, `io-ui.js`) y al final `nav.js`, que abre la vista inicial. `dom.js` va antes que el resto de la interfaz porque varios archivos usan `$` al cargarse para enganchar sus botones; `state.js` necesita `Registro` (`record.js`). Entre los archivos de la interfaz las llamadas cruzadas (por ejemplo, `board.js` llama a `pin` de `wires.js` y `wires.js` a `renderActs` de `actions.js`) ocurren solo en respuesta a eventos o desde `nav.js`, cuando ya está todo cargado.
+
+### Estado compartido de la interfaz
+
+El único estado global se declara en `js/state.js`; cada variable tiene un dueño que la escribe y el resto solo la lee:
+
+| Variable | Qué es | Quién la escribe |
+|---|---|---|
+| `current` | id de la carrera abierta | `openCareer` (`board.js`) |
+| `byCode` | código → `{data, el, main}` de cada tarjeta | `openCareer` (`board.js`) |
+| `idx` | índice de prelaciones (`Rules.buildIndex`) | `openCareer` (`board.js`) |
+| `passed` | `Set` de materias aprobadas | lo asigna `openCareer`; lo modifican `actions.js` (aprobar, quitar, semestre) y `tracker.js` (reiniciar) |
+| `extra` | materias en curso, notas y electivas (`Registro`) | lo asigna `cargarExtra` (`progress-ui.js`); lo modifican `actions.js` y `tracker.js` (reiniciar) |
+| `pinned` | código de la materia fijada o `null` | solo `wires.js` (`pin`, `unpin`, `reiniciarResaltado`) |
+
+El resto del estado es privado de su archivo: las flechas dibujadas (`paths`, `wires.js`), las columnas de semestre (`semCols`, `board.js`), la ruta crítica y el simulador (`critOn`, `simSel`, `plan-ui.js`; se reinician con `reiniciarPlan` al abrir una carrera), el temporizador del toast (`toast.js`), el callback del modal (`confirm.js`) y el aviso único de guardado fallido (`progress-ui.js`).
 
 ## Tests
 
