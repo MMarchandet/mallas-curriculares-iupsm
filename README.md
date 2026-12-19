@@ -54,7 +54,8 @@ js/toast.js       Avisos breves (toast)
 js/confirm.js     Modal de confirmación propio (askConfirm)
 js/state.js       Estado compartido de la carrera abierta (ver más abajo)
 js/progress-ui.js Carga y guardado del progreso de la carrera abierta, con sus avisos
-js/wires.js       Flechas SVG de prelaciones y correquisitos, resaltado y materia fijada (pin/unpin)
+js/wires.js       Flechas SVG de prelaciones y correquisitos: geometría, dibujo y marcado
+js/selection.js   Selección: resaltado de una materia y sus relaciones y materia fijada (pin/unpin)
 js/plan-ui.js     Interfaz de la ruta crítica y del simulador de semestre
 js/actions.js     Acciones de registro: aprobar, cursar o quitar materias y semestres, nota, electiva, reiniciar y avisos de cascada
 js/tracker.js     Barra de progreso (UC, materias, índice, en curso); solo pinta
@@ -66,7 +67,7 @@ img/              Imagen para compartir (og.png), favicon (icon.svg) e icono de 
 test/             Pruebas con el runner integrado de Node
 ```
 
-`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. Los demás son scripts clásicos con `defer` (sin módulos, para que funcione desde `file://`) que comparten el ámbito global, y el orden de carga en `index.html` importa: primero la lógica pura y los datos (`data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`); después la interfaz (`dom.js`, `toast.js`, `confirm.js`, `state.js`, `progress-ui.js`, `wires.js`, `plan-ui.js`, `actions.js`, `tracker.js`, `menu.js`, `legend.js`, `board.js`, `record-ui.js`, `io-ui.js`) y al final `nav.js`, que abre la vista inicial. `dom.js` va antes que el resto de la interfaz porque varios archivos usan `$` al cargarse para enganchar sus botones; `state.js` necesita `Registro` (`record.js`). Entre los archivos de la interfaz las llamadas cruzadas (por ejemplo, `board.js` llama a `pin` de `wires.js` y `wires.js` a `renderActs` de `actions.js`) ocurren solo en respuesta a eventos o desde `nav.js`, cuando ya está todo cargado.
+`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. Los demás son scripts clásicos con `defer` (sin módulos, para que funcione desde `file://`) que comparten el ámbito global, y el orden de carga en `index.html` importa: primero la lógica pura y los datos (`data.js`, `storage.js`, `rules.js`, `record.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`); después la interfaz (`dom.js`, `toast.js`, `confirm.js`, `state.js`, `progress-ui.js`, `wires.js`, `selection.js`, `plan-ui.js`, `actions.js`, `tracker.js`, `menu.js`, `legend.js`, `board.js`, `record-ui.js`, `io-ui.js`) y al final `nav.js`, que abre la vista inicial. `dom.js` va antes que el resto de la interfaz porque varios archivos usan `$` al cargarse para enganchar sus botones; `state.js` necesita `Registro` (`record.js`). Entre los archivos de la interfaz las llamadas cruzadas (por ejemplo, `board.js` llama a `pin` de `selection.js` y `selection.js` a `renderActs` de `actions.js`) ocurren solo en respuesta a eventos o desde `nav.js`, cuando ya está todo cargado.
 
 ### Estado compartido de la interfaz
 
@@ -79,7 +80,7 @@ El único estado global se declara en `js/state.js`; cada variable tiene un due�
 | `idx` | índice de prelaciones (`Rules.buildIndex`) | `openCareer` (`board.js`) |
 | `passed` | `Set` de materias aprobadas | lo asigna y depura `openCareer` (`board.js`, con `Rules.cleanPassed`); lo modifican solo las acciones de `actions.js` (`setEstado`, `alternarSemestre` y `doReset`) |
 | `extra` | materias en curso, notas y electivas (`Registro`) | lo asigna `cargarExtra` (`progress-ui.js`) al abrir la carrera; lo modifican solo las acciones de `actions.js` (`setEstado`, `setNota`, `setElectiva`, `alternarSemestre`; `doReset` lo reasigna) |
-| `pinned` | código de la materia fijada o `null` | solo `wires.js` (`pin`, `unpin`, `reiniciarResaltado`) |
+| `pinned` | código de la materia fijada o `null` | solo `selection.js` (`pin`, `unpin`, `reiniciarResaltado`) |
 
 El resto del estado es privado de su archivo: las flechas dibujadas (`paths`, `wires.js`), las columnas de semestre (`semCols`, `board.js`), la ruta crítica y el simulador (`critOn`, `simSel`, `plan-ui.js`; se reinician con `reiniciarPlan` al abrir una carrera), el temporizador del toast (`toast.js`), el callback del modal (`confirm.js`) y el aviso único de guardado fallido (`progress-ui.js`).
 

@@ -1,5 +1,5 @@
 // Menú de carreras: tarjeta por carrera con su avance guardado (anillo animado) y botón "Volver al menú".
-// Solo lee lo guardado (Progreso); al mostrarse suelta la materia fijada (js/wires.js).
+// Solo lee lo guardado (Progreso); al mostrarse suelta la materia fijada (js/selection.js).
 function careerStats(k){ return Rules.stats(CAREERS[k], loadPassed(k)); }
 
 const ICONS = {

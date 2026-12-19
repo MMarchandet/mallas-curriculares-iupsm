@@ -1,11 +1,10 @@
-// Flechas SVG de prelaciones y correquisitos, y resaltado de una materia y sus relaciones.
-// pin/unpin fijan una materia (escriben `pinned` de js/state.js) y muestran o quitan su panel de acciones.
-// `paths` (las flechas dibujadas) es privado de este archivo.
+// Flechas SVG de prelaciones y correquisitos: geometría, dibujo y marcado de las flechas de una materia.
+// `paths` (las flechas dibujadas) es privado de este archivo; la selección (js/selection.js) usa
+// marcarFlechas y olvidarFlechas.
 let paths = [];
 
-// Al abrir el menú o una carrera: nada fijado y sin flechas viejas (drawWires las vuelve a crear)
-function reiniciarResaltado(){
-  pinned = null;
+// Olvida las flechas dibujadas (al abrir el menú o una carrera; drawWires las vuelve a crear)
+function olvidarFlechas(){
   paths = [];
 }
 
@@ -79,46 +78,7 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(drawWires, 150);
 });
 
-// ---------- Highlight ----------
-function setFocus(code){
-  document.body.classList.add("focus");
-  const rel = new Set([code]);
-  (byCode[code].data.p || []).forEach(p => byCode[p] && rel.add(p));
-  (idx.dependents[code] || []).forEach(d => rel.add(d));
-  (byCode[code].data.co || []).forEach(c => byCode[c] && rel.add(c));
-  (idx.coDependents[code] || []).forEach(d => rel.add(d));
-  for (const c in byCode){
-    byCode[c].el.classList.toggle("hi", rel.has(c));
-    byCode[c].el.classList.toggle("origin", c === code);
-    byCode[c].el.setAttribute("aria-pressed", String(c === pinned));
-  }
+// Resalta (.hi) las flechas que salen de `code` o llegan a él; con null las apaga todas
+function marcarFlechas(code){
   paths.forEach(p => p.classList.toggle("hi", p.dataset.from === code || p.dataset.to === code));
 }
-function clearFocus(){
-  document.body.classList.remove("focus");
-  for (const c in byCode){
-    byCode[c].el.classList.remove("hi","origin");
-    byCode[c].el.setAttribute("aria-pressed", "false");
-  }
-  paths.forEach(p => p.classList.remove("hi"));
-}
-// Fijar una materia resalta sus relaciones y muestra su panel de acciones (lo pinta renderActs de js/actions.js con js/record-ui.js)
-function pin(code){
-  pinned = code;
-  renderActs();
-  redraw();
-}
-function unpin(){
-  const c = pinned;
-  pinned = null;
-  PanelRegistro.quitar();
-  clearFocus();
-  redraw();
-  return c;
-}
-// Las tarjetas cambian de alto (panel, nota, electiva): se redibujan las flechas y se reaplica el resaltado
-function redraw(){
-  drawWires();
-  if (pinned) setFocus(pinned);
-}
-document.body.addEventListener("click", () => { if (pinned) unpin(); });
