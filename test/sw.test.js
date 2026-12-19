@@ -59,7 +59,7 @@ test('todo lo que precarga sw.js existe en disco y no se repite', () => {
 
 test('sw.js define la constante VERSION en la línea que reemplaza el despliegue y nombra la caché con ella', () => {
   assert.equal(SW.VERSION, 'dev');
-  assert.equal(SW.CACHE, 'mallas-dev');
+  assert.equal(SW.CACHE, 'mallas-iupsm-dev');
   assert.match(leer('sw.js'), /^const VERSION = "dev";\r?$/m);
 });
 

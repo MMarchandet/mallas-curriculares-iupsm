@@ -1,7 +1,7 @@
 // Service worker: permite abrir el sitio sin conexión. Solo se registra por http(s) (ver js/pwa.js).
 // Las rutas son relativas a este archivo, así que funciona igual en la raíz o bajo /mallas-curriculares-iupsm/.
 // Estrategia: la página ejecuta siempre una sola versión, la del service worker activo.
-// - Precarga: al instalarse guarda en la caché mallas-<VERSION> todo lo que carga index.html.
+// - Precarga: al instalarse guarda en la caché mallas-iupsm-<VERSION> todo lo que carga index.html.
 // - Lo precargado (y la navegación a la raíz o a index.html): caché primero, desde la caché de esta versión.
 //   Nunca se mezcla con archivos de la red de otra versión, con o sin conexión.
 // - Lo demás del mismo origen y dentro del alcance: red, con respaldo a la caché de esta versión.
@@ -17,7 +17,8 @@ const VERSION = "dev";
 // Salida de emergencia (ver README): en true, esta versión se activa sin esperar al aviso, borra las cachés
 // de la app, se desregistra y recarga las pestañas, que vuelven a cargar todo de la red sin service worker.
 const EMERGENCIA = false;
-const PREFIJO_CACHE = "mallas-";
+// Prefijo propio: el origen (usuario.github.io) lo comparten otros sitios del mismo usuario, que pueden tener sus cachés
+const PREFIJO_CACHE = "mallas-iupsm-";
 const CACHE = PREFIJO_CACHE + VERSION;
 const PAGINA = "index.html";
 

@@ -19,7 +19,7 @@ async function esperarControl(page) {
 }
 
 function cachesPropias(page) {
-  return page.evaluate(async () => (await caches.keys()).filter(n => n.startsWith("mallas-")).sort());
+  return page.evaluate(async () => (await caches.keys()).filter(n => n.startsWith("mallas-iupsm-")).sort());
 }
 
 test("sin conexión, al recargar la app abre la carrera y permite cambiar a otra", async ({ page, context }, info) => {
@@ -50,7 +50,9 @@ test("una versión nueva de sw.js muestra el aviso y Recargar pasa a la caché n
   await usarVersion("vieja");
   await page.goto("index.html#/sis");
   await esperarControl(page);
-  expect(await cachesPropias(page)).toEqual(["mallas-vieja"]);
+  expect(await cachesPropias(page)).toEqual(["mallas-iupsm-vieja"]);
+  // Caché de otro sitio del mismo origen (usuario.github.io/otro-sitio) con un nombre parecido: no se toca
+  await page.evaluate(() => caches.open("mallas-otro-sitio"));
 
   // Simula un despliegue: el servidor entrega sw.js con otra VERSION y se busca la actualización
   await usarVersion("nueva");
@@ -58,7 +60,7 @@ test("una versión nueva de sw.js muestra el aviso y Recargar pasa a la caché n
   const aviso = page.locator("#toast");
   await expect(aviso).toContainText("Hay una versión nueva");
   // Mientras no se pulse, la página sigue con la versión vieja
-  expect(await cachesPropias(page)).toEqual(["mallas-nueva", "mallas-vieja"]);
+  expect(await cachesPropias(page)).toEqual(["mallas-iupsm-nueva", "mallas-iupsm-vieja"]);
 
   let cargas = 0;
   page.on("load", () => cargas++);
@@ -66,11 +68,12 @@ test("una versión nueva de sw.js muestra el aviso y Recargar pasa a la caché n
   await expect.poll(() => cargas).toBe(1);
   await page.waitForLoadState();
   await expect(page.locator("#board .card").first()).toBeVisible();
-  await expect.poll(() => cachesPropias(page)).toEqual(["mallas-nueva"]);
-  const precargada = await page.evaluate(async () => !!(await (await caches.open("mallas-nueva")).match("index.html")));
+  await expect.poll(() => cachesPropias(page)).toEqual(["mallas-iupsm-nueva"]);
+  const precargada = await page.evaluate(async () => !!(await (await caches.open("mallas-iupsm-nueva")).match("index.html")));
   expect(precargada).toBe(true);
   await expect(aviso).not.toContainText("Hay una versión nueva");
   expect(cargas, "se recarga una sola vez").toBe(1);
+  expect(await page.evaluate(() => caches.has("mallas-otro-sitio")), "no borra cachés ajenas").toBe(true);
 });
 
 test("el aviso de versión nueva vuelve si otro aviso lo tapa y se puede posponer con Más tarde", async ({ page, context, baseURL }, info) => {
@@ -118,14 +121,14 @@ test("Recargar recarga igual si la versión que esperaba no llega a activarse", 
   await expect.poll(() => cargas, { timeout: 10000 }).toBe(1);
   await page.waitForLoadState();
   await expect(page.locator("#board .card").first()).toBeVisible();
-  expect(await cachesPropias(page)).toEqual(["mallas-nueva", "mallas-vieja"]);
+  expect(await cachesPropias(page)).toEqual(["mallas-iupsm-nueva", "mallas-iupsm-vieja"]);
 });
 
 test("la salida de emergencia borra las cachés, quita el service worker y recarga sin aviso", async ({ page, context, baseURL }, info) => {
   soloHttp(info);
   await page.goto("index.html#/sis");
   await esperarControl(page);
-  expect(await cachesPropias(page)).toEqual(["mallas-dev"]);
+  expect(await cachesPropias(page)).toEqual(["mallas-iupsm-dev"]);
 
   let cargas = 0;
   page.on("load", () => cargas++);
