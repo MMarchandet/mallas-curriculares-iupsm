@@ -57,7 +57,8 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
     try {
       png = await ImagenCompartir.generar(C, estado, {nombre: cod.nombre, acento: PAL[C.color].m, sitio: MensajeCompartir.corta(BASE)});
     } catch (e){
-      informar("No se pudo crear la imagen: " + e.message + ". Puedes compartir el enlace igualmente.");
+      console.warn("Compartir: no se pudo generar la imagen", e); // el detalle técnico solo en la consola
+      informar("No se pudo crear la imagen de tu progreso. Puedes compartir el enlace igualmente.");
       png = null;
     }
     if (n !== pedido) return preparado; // llegó otro pedido mientras tanto: manda el más nuevo
@@ -96,17 +97,19 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
     return ok;
   }
 
-  // Sin compartir del sistema: descarga la imagen, copia el enlace y ofrece abrir WhatsApp
-  async function respaldo(p, motivo){
+  // Sin compartir del sistema (o si falló): descarga la imagen, copia el enlace y ofrece abrir WhatsApp.
+  // `fallo`: true si el navegador intentó compartir y no pudo. Los textos no llevan detalles técnicos.
+  async function respaldo(p, fallo){
     if (p.png) descargarArchivo(p.png, MensajeCompartir.archivo(current));
     const copiado = await copiar(p.url);
     campoEnlace.value = p.url;
     wa.href = MensajeCompartir.whatsapp(p.texto, p.url);
     alt.hidden = false;
-    informar((motivo ? motivo + " " : "") +
-      (p.png ? "Se descargó la imagen. " : "") +
-      (copiado ? "El enlace quedó copiado: pégalo en el chat" + (p.png ? " y adjunta la imagen." : ".")
-               : "No se pudo copiar el enlace: cópialo del cuadro de abajo."));
+    const hecho = [p.png ? "descargamos la imagen" : null, copiado ? "copiamos el enlace" : null].filter(Boolean).join(" y ");
+    informar((fallo ? "No se pudo abrir el menú de compartir" : "Tu navegador no permite compartir directamente") +
+      (hecho ? ": " + hecho + "." : ".") +
+      (copiado ? " Pega el enlace en el chat" + (p.png ? " y adjunta la imagen." : ".")
+               : " Copia el enlace del cuadro de abajo y pégalo en el chat" + (p.png ? "; luego adjunta la imagen." : ".")));
     if (!copiado) campoEnlace.select();
   }
 
@@ -127,11 +130,13 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
           return;
         }
         dlg.close();
-        toast("Progreso compartido", conArchivo ? "Se envió la imagen con el enlace." : "Se envió el enlace (este navegador no permite adjuntar la imagen).");
+        toast("Progreso compartido", conArchivo ? "Se envió la imagen con el enlace."
+          : "Se envió el enlace. Tu navegador no permite adjuntar la imagen desde aquí.");
       } catch (e){
         // Cerrar el diálogo de compartir del sistema no es un error
         if (e && e.name === "AbortError") return;
-        await respaldo(p, "El navegador no pudo compartir (" + (e && e.message || "error desconocido") + ").");
+        console.warn("Compartir: navigator.share falló", e); // el detalle técnico solo en la consola
+        await respaldo(p, true);
       }
     } finally {
       go.disabled = false;

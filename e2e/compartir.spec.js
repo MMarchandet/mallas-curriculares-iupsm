@@ -116,7 +116,7 @@ test("sin compartir del sistema descarga el PNG, copia el enlace y ofrece WhatsA
   expect([png.ancho, png.alto]).toEqual([1080, 1350]);
 
   await expect(page.locator("#shareAlt")).toBeVisible();
-  await expect(page.locator("#shareMsg")).toContainText("El enlace quedó copiado");
+  await expect(page.locator("#shareMsg")).toHaveText("Tu navegador no permite compartir directamente: descargamos la imagen y copiamos el enlace. Pega el enlace en el chat y adjunta la imagen.");
   const enlace = await page.locator("#shareLink").inputValue();
   expect(enlace.startsWith(PUBLICA + "#/civ/c/1")).toBe(true);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(enlace);
@@ -126,4 +126,19 @@ test("sin compartir del sistema descarga el PNG, copia el enlace y ofrece WhatsA
   expect(wa.origin + wa.pathname).toBe("https://wa.me/");
   expect(wa.searchParams.get("text")).toMatch(/^Llevo \d+ % de Ingeniería Civil \(\d+\/190 UC\)\. Mira mi malla: /);
   expect(wa.searchParams.get("text").endsWith(" " + enlace)).toBe(true);
+});
+
+test("si el compartir del sistema falla, se usa el respaldo con un mensaje sin jerga técnica", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => {
+    navigator.canShare = () => true;
+    navigator.share = async () => { throw new DOMException("Permission denied by policy", "NotAllowedError"); };
+  });
+  await conProgreso(page);
+  await abrirDialogo(page);
+  const [descarga] = await Promise.all([page.waitForEvent("download"), page.locator("#shareGo").click()]);
+  expect(descarga.suggestedFilename()).toBe("progreso-civ.png");
+  const msg = page.locator("#shareMsg");
+  await expect(msg).toHaveText("No se pudo abrir el menú de compartir: descargamos la imagen y copiamos el enlace. Pega el enlace en el chat y adjunta la imagen.");
+  await expect(page.locator("#shareAlt")).toBeVisible();
 });
