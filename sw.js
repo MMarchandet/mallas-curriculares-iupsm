@@ -142,11 +142,12 @@ function redConRespaldo(pedido, event) {
     .then(copia => copia || Response.error()));
 }
 
-// Guarda una copia solo de respuestas completas y del propio origen, y solo si esta versión sigue activa
-// (una respuesta que llega después de pasar a la versión nueva no debe recrear la caché vieja)
+// Guarda una copia solo de respuestas completas y del propio origen, y solo si la caché de esta versión
+// sigue existiendo: la versión nueva la borra al activarse, y una respuesta que llega tarde no debe recrearla.
+// (Se mira la caché y no self.serviceWorker porque no todos los navegadores lo tienen, y scriptURL es igual en
+// todas las versiones.)
 function guardar(pedido, respuesta) {
   if (!respuesta.ok || respuesta.type !== "basic") return Promise.resolve();
-  if (self.serviceWorker && self.registration.active !== self.serviceWorker) return Promise.resolve();
   const copia = respuesta.clone();
-  return caches.open(CACHE).then(cache => cache.put(pedido, copia));
+  return caches.has(CACHE).then(sigue => sigue && caches.open(CACHE).then(cache => cache.put(pedido, copia)));
 }
