@@ -126,6 +126,15 @@ test("la búsqueda filtra las filas, abre sus semestres y Enter lleva a la prime
   await page.locator("#q").press("Enter");
   await expect(fila(page, coinciden[0])).toBeFocused();
 
+  // Con varias coincidencias, Enter va a la del semestre más bajo (no a la de código menor)
+  const { q, primera } = await page.evaluate(() => {
+    const todas = CAREERS.sis.sem.flat(), q = "fisica";
+    return { q, primera: todas.find(cu => Busqueda.coincide(cu, q)).c };
+  });
+  await page.locator("#q").fill(q);
+  await page.locator("#q").press("Enter");
+  await expect(fila(page, primera)).toBeFocused();
+
   await page.locator("#q").fill("");
   await expect(page.locator("#lista .lmain.dim")).toHaveCount(0);
   await expect(page.locator("#lista .lsem:visible")).toHaveCount(await page.evaluate(() => CAREERS.sis.sem.length));

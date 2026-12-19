@@ -58,13 +58,11 @@ const Busqueda = (() => {
     aplicar();
   }
 
-  // Primera coincidencia a la vista (tarjeta del tablero o fila de la lista), en el orden de la malla
+  // Primera coincidencia a la vista (tarjeta del tablero o fila de la lista) en el orden de la página,
+  // que es el de la malla. No se recorre `cards`: sus claves son códigos numéricos y el objeto las
+  // ordena de menor a mayor, no por semestre.
   function primeraVisible(){
-    for (const c in cards){
-      const el = [cards[c].el, filas[c]].find(e => e && e.classList.contains("match") && e.getClientRects().length);
-      if (el) return el;
-    }
-    return null;
+    return [...document.querySelectorAll(".match")].find(e => e.getClientRects().length) || null;
   }
 
   if (typeof document !== "undefined"){
