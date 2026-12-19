@@ -12,7 +12,7 @@ const COMMON_NOTES = [
 
 const CAREERS = {
 sis: {
- title:"Ingeniería de Sistemas", plan:"Plan de estudio 2011", pref:"47", color:"pink", total:189,
+ title:"Ingeniería de Sistemas", plan:"Plan de estudios 2012-1 (código 47)", pref:"47", color:"pink", total:189,
  areas:{ bas:["Ciencias básicas (matemática y física)","teal"], prog:["Lógica y programación","green"], sis:["Ingeniería de sistemas","pink"], hard:["Computación y hardware","orange"], ger:["Formación gerencial","blue"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
  notes:[
   "<b>4700006</b> Taller de inducción al servicio comunitario: a partir de la décima semana del sexto semestre (sin UC).",
@@ -77,7 +77,7 @@ sis: {
   {c:"4702326",n:"Ingeniería económica",ht:1,hp:2,hl:0,uc:2,a:"ger",p:["4701244","4702222"]},
   {c:"4701236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4703121"],px:"97 UC"},
   {c:"4701336",n:"Electiva III",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"},
-  {c:"4700006",n:"Taller de inducción al servicio comunitario",ht:0,hp:0,hl:0,uc:0,a:"soc",p:[],px:"10ª semana del VI sem."}
+  {c:"4700006",n:"Taller de inducción al servicio comunitario",ht:0,hp:0,hl:0,uc:0,a:"soc",p:[],px:"10ª semana del VI sem. / 97 UC"}
  ],
  [
   {c:"4703337",n:"Programación no numérica II",ht:2,hp:2,hl:0,uc:3,a:"prog",p:["4703336"]},
@@ -103,12 +103,12 @@ sis: {
   {c:"4704339",n:"Auditoría y evaluación de sist.",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4702338"]},
   {c:"4702329",n:"Administración de sist. de infor.",ht:2,hp:0,hl:0,uc:2,a:"sis",p:["4703338"]},
   {c:"4702339",n:"Diseño y evaluación de proyectos",ht:2,hp:2,hl:0,uc:3,a:"ger",p:["4704338"]},
-  {c:"4701449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"VIII sem. aprobado"},
+  {c:"4701449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"VIII sem. aprobado / 155 UC"},
   {c:"4701329",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"155 UC"},
   {c:"4701339",n:"Electiva VI",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"}
  ],
  [
-  {c:"4714810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"IX aprobado"},
+  {c:"4714810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"IX aprobado / 175 UC"},
   {c:"4714610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:["4701449"]}
  ]]
 },
