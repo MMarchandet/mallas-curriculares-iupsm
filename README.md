@@ -16,11 +16,13 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 - Exportar e importar el progreso en un archivo JSON (botones en el menú principal), útil para respaldarlo o pasarlo a otro navegador. El formato es `{"version": 1, "carreras": {"<id>": ["<código>", ...]}}`. Al importar se valida la estructura y se descartan, avisando cuántas y por qué, las materias con códigos inexistentes o repetidos, de tipo inválido, o que incumplan prelaciones, correquisitos o UC exigidas. Si ya hay progreso en alguna carrera del archivo, se pide confirmación antes de sobrescribirlo; las carreras que el archivo no incluye no se tocan.
 - Un aviso de ayuda, mostrado una sola vez (se recuerda en `localStorage`), explica cómo ver prelaciones, aprobar materias y usar el teclado.
 - Modo claro y oscuro: sigue la preferencia del sistema (`prefers-color-scheme`) y el botón de la esquina superior derecha la sobrescribe; la elección se recuerda en `localStorage` (clave `iupsm-tema`). Todos los colores son variables CSS; los de área salen de `PAL` en `js/data.js` y se aclaran/oscurecen en CSS, así que añadir un color a `PAL` no requiere tocar el tema. El contraste de texto es de al menos 4.5:1 en ambos modos (incluidas las materias aprobadas y bloqueadas). Requiere un navegador con `light-dark()` y `color-mix()` (Chrome/Edge 123+, Firefox 120+, Safari 17.5+); en uno anterior la malla no se ve bien.
+- Enlace propio por carrera: el menú es `#/` y cada carrera `#/<id>` (por ejemplo [`#/civ`](https://mmarchandet.github.io/mallas-curriculares-iupsm/#/civ); los ids son las claves de `CAREERS` en `js/data.js`: `sis`, `arq`, `civ`, `ele`, `eln`, `ind`, `mnt`, `dsi`). Abrir una carrera o pulsar "Volver al menú" cambia el hash, así que los botones Atrás y Adelante del navegador alternan entre el menú y las carreras, y al recargar se queda en la misma carrera. El título de la pestaña cambia con la carrera. Un id inexistente muestra el menú y deja la dirección en `#/`. El segmento `#/<id>/c/<datos>` queda reservado para compartir el progreso en el futuro; hoy se ignora.
+- Vista previa al compartir el enlace (Open Graph y tarjeta grande de Twitter/X con `img/og.png`, 1200×630), favicon (`img/icon.svg`, y `img/apple-touch-icon.png` de 180×180 para iOS) y color de la barra del navegador (`theme-color`, claro y oscuro). Las URL de `og:image` y `og:url` en `index.html` son absolutas al sitio de GitHub Pages; si cambia la dirección del sitio hay que actualizarlas.
 - Impresión o PDF (Ctrl+P): hoja A4 horizontal con el tablero de la carrera completo en una página, leyenda y colores conservados, siempre en tema claro y sin botones ni controles; las tarjetas no se cortan entre páginas y las notas pasan a la hoja siguiente. Activa «Gráficos de fondo» si tu navegador no lo hace solo.
 
 ## Uso
 
-Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions).
+Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`, incluidos los enlaces `index.html#/civ`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions); publica `index.html`, `css/`, `js/` e `img/`.
 
 ## Fuente de los datos
 
@@ -39,12 +41,14 @@ js/io-ui.js       Botones y flujo de exportar/importar (descarga, lectura del ar
 js/onboarding.js  Aviso de ayuda de la primera visita
 js/search.js      Búsqueda de materias (normalizar y coincide son puras; el resto cablea el DOM)
 js/plan.js        Lógica pura sin DOM: ruta crítica y simulador de semestre (Plan)
+js/router.js      Lógica pura sin DOM: rutas con hash #/<id> (parse, resolve, format, title) (Router)
 js/theme.js       Tema claro/oscuro: preferencia guardada e interruptor (se carga en <head>, sin defer)
-js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos y accesibilidad
+js/ui.js          Interfaz: menú, malla, flechas, resaltado, avisos, accesibilidad y cambio de vista según el hash
+img/              Imagen para compartir (og.png), favicon (icon.svg) e icono de iOS (apple-touch-icon.png)
 test/             Pruebas con el runner integrado de Node
 ```
 
-`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `ui.js` y al final `io-ui.js` (que usa funciones de `ui.js`).
+`theme.js` va en `<head>` (sin `defer`) para evitar el parpadeo al abrir. El orden de carga en `index.html` importa: `data.js`, `storage.js`, `rules.js`, `io.js`, `onboarding.js`, `search.js`, `plan.js`, `router.js`, `ui.js` y al final `io-ui.js` (que usa funciones de `ui.js`).
 
 ## Tests
 
@@ -60,6 +64,7 @@ node --test
 - `test/search.test.js` prueba la normalización y la coincidencia de `js/search.js`.
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`.
+- `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento reservado, ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse`, una ruta por cada carrera real y que el título base coincide con el de `index.html`.
 
 ## Autor
 
