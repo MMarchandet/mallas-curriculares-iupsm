@@ -75,7 +75,7 @@ const Registro = (() => {
   }
 
   // Cambia el estado de una materia. `nuevo` es "aprobada", "cursando" o "pendiente".
-  // Devuelve {ok:false, chk} si no cumple requisitos (chk de Rules.canPass) o
+  // Devuelve {ok:false, chk} si no cumple requisitos (chk de Rules.canPass; entonces no cambia nada) o
   // {ok:true, quitadas:[aprobadas desmarcadas en cascada, sin la propia], depurado} (ver depurar).
   // Modifica `passed` y `extra`.
   function cambiarEstado(idx, passed, extra, code, nuevo){
@@ -83,16 +83,13 @@ const Registro = (() => {
     let quitadas = [];
     if (nuevo === previo) return {ok: true, quitadas, depurado: {cursando: [], notas: []}};
     if (nuevo === "aprobada" || nuevo === "cursando"){
-      if (previo === "aprobada"){
-        // Pasar de aprobada a cursando: primero se desmarca (con cascada) y luego se valida.
-        quitadas = R.unpassCascade(idx, passed, code).filter(c => c !== code);
-      }
-      const chk = R.canPass(idx, passed, code);
-      if (!chk.ok){
-        // No debería ocurrir al bajar de aprobada (sus requisitos seguían aprobados), pero por si acaso
-        // la materia queda pendiente y se informa lo depurado.
-        return {ok: false, chk, quitadas, depurado: depurar(idx, passed, extra)};
-      }
+      // Pasar de aprobada a cursando desmarca en cascada; se valida antes sobre una copia para que
+      // un rechazo nunca deje cambios a medias.
+      const prueba = new Set(passed);
+      if (previo === "aprobada") R.unpassCascade(idx, prueba, code);
+      const chk = R.canPass(idx, prueba, code);
+      if (!chk.ok) return {ok: false, chk, quitadas, depurado: {cursando: [], notas: []}};
+      if (previo === "aprobada") quitadas = R.unpassCascade(idx, passed, code).filter(c => c !== code);
       if (nuevo === "aprobada"){ extra.cursando.delete(code); passed.add(code); }
       else extra.cursando.add(code);
     } else {

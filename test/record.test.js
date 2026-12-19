@@ -249,3 +249,15 @@ test('desdeGuardado valida lo leído y suma el error de lectura como descarte', 
   assert.deepEqual(mal.descartes, [{ codigo: null, motivo: 'dañado' }]);
   assert.equal(Reg.tieneDatos(mal.extra), false);
 });
+
+test('un rechazo no deja cambios a medias (aprobada sin las UC que hoy exige, a cursando)', () => {
+  // E exige 5 UC; quedó aprobada con datos antiguos teniendo solo A (2 UC) y E (2 UC)
+  const { passed, extra } = nuevo(['A', 'E']);
+  extra.notas.set('E', 15);
+  const r = Reg.cambiarEstado(idx, passed, extra, 'E', 'cursando');
+  assert.equal(r.ok, false);
+  assert.ok(r.chk.uc);
+  assert.deepEqual([...passed].sort(), ['A', 'E']);
+  assert.equal(extra.notas.get('E'), 15);
+  assert.deepEqual(r.quitadas, []);
+});

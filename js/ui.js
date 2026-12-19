@@ -492,7 +492,8 @@ function avisarCascada(origen, quitadas, dep){
 }
 function setEstado(c, nuevo, foco){
   const r = Registro.cambiarEstado(idx, passed, extra, c, nuevo);
-  if (!r.ok) avisarBloqueo(c, r.chk);
+  // Un rechazo no cambia nada: solo se avisa el motivo (sin repintar ni guardar)
+  if (!r.ok){ avisarBloqueo(c, r.chk); return; }
   avisarCascada("<b>" + esc(byCode[c].data.n) + "</b>", r.quitadas, r.depurado);
   refresh(foco);
 }
