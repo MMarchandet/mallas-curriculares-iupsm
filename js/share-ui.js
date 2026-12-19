@@ -49,13 +49,19 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
   let pedido = 0;         // número del último pedido de imagen (descarta resultados viejos)
   let espera = null;      // temporizador de la vista previa mientras se escribe el nombre
   let urlPrev = null;     // object URL de la vista previa
+  // "Compartir" se habilita solo con la imagen del nombre escrito ya lista: así el clic llama a
+  // navigator.share sin esperas y el navegador no pierde el gesto de la persona.
+  let pendiente = false;  // se escribió el nombre y la vista previa aún no se pidió
+  let generando = false;  // se está generando la imagen
+  let enviando = false;   // se está compartiendo
 
   function informar(texto){ msg.textContent = texto; }
+  function actualizarBoton(){ go.disabled = !BASE || pendiente || generando || enviando; }
 
   // Arma enlace, texto e imagen para el nombre escrito. Devuelve el `preparado` o null si falló (ya avisado).
   async function preparar(){
     // Sin dirección pública no se ofrece ningún enlace (ver basePublica)
-    if (!BASE){ informar(SIN_BASE); go.disabled = true; return null; }
+    if (!BASE){ informar(SIN_BASE); actualizarBoton(); return null; }
     const C = CAREERS[current];
     const estado = {aprobadas: passed, cursando: extra.cursando};
     const cod = Compartir.codificar(C, estado, nombre.value);
@@ -63,6 +69,8 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
     const clave = current + "|" + cod.texto;
     if (preparado && preparado.clave === clave) return preparado;
     const n = ++pedido;
+    generando = true;
+    actualizarBoton();
     let png;
     try {
       png = await ImagenCompartir.generar(C, estado, {nombre: cod.nombre, acento: PAL[C.color].m, sitio: MensajeCompartir.corta(BASE)});
@@ -72,6 +80,8 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
       png = null;
     }
     if (n !== pedido) return preparado; // llegó otro pedido mientras tanto: manda el más nuevo
+    generando = false;
+    actualizarBoton();
     if (png) informar("");
     preparado = {clave, png, url: MensajeCompartir.enlace(BASE, current, cod.texto),
                  texto: MensajeCompartir.texto(C, ImagenCompartir.resumen(C, estado))};
@@ -84,6 +94,7 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
 
   function abrir(){
     preparado = null;
+    pendiente = generando = enviando = false;
     alt.hidden = true;
     informar("");
     dlg.showModal();
@@ -124,7 +135,9 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
   }
 
   async function enviar(){
-    go.disabled = true;
+    if (go.disabled) return; // Enter en el campo mientras se genera la imagen
+    enviando = true;
+    actualizarBoton();
     try {
       const p = await preparar();
       if (!p) return;
@@ -149,7 +162,8 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
         await respaldo(p, true);
       }
     } finally {
-      go.disabled = !BASE;
+      enviando = false;
+      actualizarBoton();
     }
   }
 
@@ -160,8 +174,10 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
   $("shareCancel").addEventListener("click", () => dlg.close());
   nombre.addEventListener("input", () => {
     alt.hidden = true; // el enlace mostrado era el del nombre anterior
+    pendiente = true;
+    actualizarBoton();
     clearTimeout(espera);
-    espera = setTimeout(preparar, 300);
+    espera = setTimeout(() => { pendiente = false; preparar(); }, 300);
   });
   dlg.addEventListener("close", () => { clearTimeout(espera); pedido++; });
 

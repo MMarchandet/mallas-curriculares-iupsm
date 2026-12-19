@@ -29,7 +29,12 @@ async function abrirDialogo(page, nombre){
   await expect(page.locator("#shareDlg")).toBeVisible();
   await expect(page.locator("#shareDlg .shint")).toContainText("No incluyen tus notas");
   await expect(page.locator("#sharePrev")).toBeVisible();
-  if (nombre) await page.locator("#shareName").fill(nombre);
+  if (nombre){
+    await page.locator("#shareName").fill(nombre);
+    // Mientras se prepara la imagen del nombre nuevo, "Compartir" no se puede pulsar
+    await expect(page.locator("#shareGo")).toBeDisabled();
+  }
+  await expect(page.locator("#shareGo")).toBeEnabled();
   await page.waitForFunction(() => {
     const img = document.getElementById("sharePrev");
     return img.complete && img.naturalWidth === 1080 && img.naturalHeight === 1350;
@@ -55,8 +60,9 @@ test("con compartir del sistema se envía un PNG con el texto y el enlace públi
     navigator.canShare = data => !!(data && data.files && data.files.every(f => f instanceof File && f.type === "image/png"));
     navigator.share = async data => {
       const f = data.files && data.files[0];
+      const activa = navigator.userActivation.isActive; // el gesto de la persona sigue vigente
       window.__compartido = {
-        text: data.text, url: data.url,
+        activa, text: data.text, url: data.url,
         archivo: f ? {nombre: f.name, tipo: f.type, bytes: [...new Uint8Array(await f.arrayBuffer())]} : null
       };
     };
@@ -67,6 +73,7 @@ test("con compartir del sistema se envía un PNG con el texto y el enlace públi
   await page.waitForFunction(() => window.__compartido !== null);
   const envio = await page.evaluate(() => window.__compartido);
 
+  expect(envio.activa).toBe(true);
   expect(envio.archivo.nombre).toBe("progreso-civ.png");
   expect(envio.archivo.tipo).toBe("image/png");
   const png = comoPNG(envio.archivo.bytes);
