@@ -382,7 +382,7 @@ ele: {
   {c:"4301339",n:"Electiva VI",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"150 UC"}
  ],
  [
-  {c:"4314610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:[],px:"169 UC"},
+  {c:"4314610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:["4301449"],px:"169 UC"},
   {c:"4314810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"169 UC"}
  ]]
 },
