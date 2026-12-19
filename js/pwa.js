@@ -9,7 +9,7 @@
   // Tras pulsar "Recargar", si en este tiempo no llega controllerchange (la versión que esperaba pasó a
   // redundante, p. ej. porque la reemplazó otra más nueva) se recarga igual
   const RESPALDO_RECARGA_MS = 2000;
-  let pospuesto = false;   // la persona pulsó "Más tarde": no se vuelve a mostrar hasta la próxima carga
+  let pospuesto = false;   // la persona pulsó "Más tarde": no se repone hasta la próxima carga o una versión más nueva
   let observador = null;
 
   // La versión nueva queda esperando: hasta que la persona pulsa "Recargar" (o cierra todas las pestañas de la app),
@@ -61,7 +61,9 @@
       const nuevo = reg.installing;
       if (!nuevo) return;
       nuevo.addEventListener("statechange", () => {
-        if (nuevo.state === "installed" && navigator.serviceWorker.controller) avisarVersionNueva(reg);
+        if (nuevo.state !== "installed" || !navigator.serviceWorker.controller) return;
+        pospuesto = false; // "Más tarde" se refería a la versión anterior
+        avisarVersionNueva(reg);
       });
     });
   }

@@ -76,7 +76,7 @@ test("una versión nueva de sw.js muestra el aviso y Recargar pasa a la caché n
   expect(await page.evaluate(() => caches.has("mallas-otro-sitio")), "no borra cachés ajenas").toBe(true);
 });
 
-test("el aviso de versión nueva vuelve si otro aviso lo tapa y se puede posponer con Más tarde", async ({ page, context, baseURL }, info) => {
+test("el aviso de versión nueva vuelve si otro aviso lo tapa, se puede posponer con Más tarde y vuelve con una versión más nueva", async ({ page, context, baseURL }, info) => {
   soloHttp(info);
   const usarVersion = valor => context.addCookies([{ name: "e2e-sw-version", value: valor, url: baseURL }]);
   await usarVersion("vieja");
@@ -100,6 +100,14 @@ test("el aviso de versión nueva vuelve si otro aviso lo tapa y se puede pospone
   await expect(aviso).toHaveClass(/show/);
   await expect(aviso).not.toHaveClass(/show/, { timeout: 15000 });
   await expect(aviso).toContainText("Otro aviso");
+
+  // Una versión todavía más nueva en la misma carga vuelve a avisar, aunque se pospuso la anterior
+  await usarVersion("mas-nueva");
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await expect(aviso).toContainText("Hay una versión nueva");
+  await expect(aviso).toHaveClass(/show/);
+  await page.evaluate(() => toast("Otro aviso", ""));
+  await expect(aviso).toContainText("Hay una versión nueva", { timeout: 15000 });
 });
 
 test("Recargar recarga igual si la versión que esperaba no llega a activarse", async ({ page, context, baseURL }, info) => {
