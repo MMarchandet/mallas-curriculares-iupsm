@@ -1,0 +1,45 @@
+// Uso sin conexión: registra el service worker (sw.js) y avisa cuando hay una versión nueva.
+// Solo por http(s): por file:// los service workers no existen, así que aquí no se hace nada.
+// Usa toast de js/toast.js y $ de js/dom.js (solo al mostrar el aviso). Se carga al final, después de nav.js.
+(function(){
+  if (!/^https?:$/.test(location.protocol) || !("serviceWorker" in navigator)) return;
+
+  let recargaPedida = false;
+
+  // La versión nueva espera hasta que la persona pulsa "Recargar": así no cambia el código con la página abierta
+  function avisarVersionNueva(reg){
+    toast("Hay una versión nueva", '<button type="button" id="pwaRecargar">Recargar</button>', null, null, { fijo: true });
+    $("pwaRecargar").addEventListener("click", () => {
+      if (!reg.waiting) { location.reload(); return; } // ya se activó desde otra pestaña
+      recargaPedida = true;
+      reg.waiting.postMessage("saltar-espera");
+    });
+  }
+
+  // Al tomar el control la versión nueva se recarga una sola vez, y solo si lo pidió la persona
+  // (en la primera visita también cambia el controlador y ahí no hay que recargar)
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!recargaPedida) return;
+    recargaPedida = false;
+    location.reload();
+  });
+
+  function vigilar(reg){
+    // Hay controlador = ya había una versión en uso; sin él, lo instalado es la primera versión
+    if (reg.waiting && navigator.serviceWorker.controller) avisarVersionNueva(reg);
+    reg.addEventListener("updatefound", () => {
+      const nuevo = reg.installing;
+      if (!nuevo) return;
+      nuevo.addEventListener("statechange", () => {
+        if (nuevo.state === "installed" && navigator.serviceWorker.controller) avisarVersionNueva(reg);
+      });
+    });
+  }
+
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").then(vigilar).catch(err => {
+      // La página sigue funcionando con red; solo se pierde el uso sin conexión
+      console.warn("No se pudo activar el uso sin conexión:", err);
+    });
+  });
+})();
