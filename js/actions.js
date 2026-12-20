@@ -1,7 +1,15 @@
 // Acciones de registro sobre la carrera abierta: aprobar, cursar o quitar una materia o un semestre,
 // nota y nombre de la electiva, y reiniciar la carrera, con sus avisos (bloqueo y cascada al desmarcar). Las reglas son de
 // Rules y Registro (js/rules.js, js/record.js); aquí se aplican, se avisa y se repinta y guarda.
-// Modifica `passed` y `extra` (js/state.js).
+// Modifica `passed` y `extra` (js/state.js). En modo solo lectura (`soloLectura`, js/share-view.js) no cambia
+// nada: cada acción solo avisa de que el progreso a la vista es ajeno.
+
+// true si hay un progreso ajeno a la vista (y avisa): la acción no debe hacer nada
+function soloVer(){
+  if (!soloLectura) return false;
+  avisarSoloLectura();
+  return true;
+}
 // Repinta todo tras un cambio y guarda; `foco` es el control del panel que debe recuperar el foco.
 function refresh(foco){
   applyPassedStyles(); updateTracker(); renderPlan(); savePassed();
@@ -52,6 +60,7 @@ function avisarCascada(origen, quitadas, dep){
     "Al quitar " + origen + " se perdió lo siguiente:", "warn", lista);
 }
 function setEstado(c, nuevo, foco){
+  if (soloVer()) return;
   const r = Registro.cambiarEstado(idx, passed, extra, c, nuevo);
   // Un rechazo no cambia nada: solo se avisa el motivo (sin repintar ni guardar)
   if (!r.ok){ avisarBloqueo(c, r.chk); return; }
@@ -59,6 +68,7 @@ function setEstado(c, nuevo, foco){
   refresh(foco);
 }
 function setNota(c, texto){
+  if (soloVer()) return;
   const r = Registro.parseNota(texto);
   if (!r.ok){
     toast("Nota no válida", esc(r.error), "err");
@@ -76,6 +86,7 @@ function setNota(c, texto){
   refresh("#actNota");
 }
 function setElectiva(c, texto){
+  if (soloVer()) return;
   const r = Registro.parseElectiva(texto);
   if (!r.ok){
     toast("Nombre no válido", esc(r.error), "err");
@@ -94,6 +105,7 @@ function setElectiva(c, texto){
 // Botón de un semestre: si todas sus materias están aprobadas las desmarca (avisando de la cascada);
 // si no, aprueba las que se puedan y avisa de las que siguen bloqueadas.
 function alternarSemestre(codes){
+  if (soloVer()) return;
   const allDone = codes.every(c => passed.has(c));
   if (allDone){
     const removed = Rules.unpassMany(idx, passed, codes);
@@ -120,6 +132,7 @@ function doReset(){
 }
 $("tReset").addEventListener("click", (e) => {
   e.stopPropagation();
+  if (soloVer()) return;
   if (!passed.size && !Registro.tieneDatos(extra)){
     toast("No hay nada que reiniciar", "Todavía no has marcado materias en esta carrera.");
     return;

@@ -47,9 +47,14 @@
 
 <div id="app">
   <div id="appAccent"></div>
+  <div id="banda" class="banda" hidden>
+    <p id="bandaTxt"></p>
+    <button id="bandaBtn" type="button"></button>
+  </div>
   <div id="topbar">
     <button id="backBtn">← Volver al menú</button>
     <button id="vistaBtn" type="button" aria-pressed="false">☰ Vista de lista</button>
+    <button id="shareBtn" type="button">Compartir mi progreso</button>
   </div>
   <div class="legend" id="legend"></div>
   <div class="hint">HT: horas teoría · HP: horas práctica · HL: horas laboratorio · TH: total horas · Círculo: unidades de crédito (UC)</div>
@@ -88,6 +93,25 @@
   <div class="total" id="totalLine"></div>
   <footer><ul id="notes"></ul></footer>
 </div>
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <form id="shareForm">
+    <h4 id="shareTitle">Compartir mi progreso</h4>
+    <label for="shareName">Tu nombre (opcional)</label>
+    <input id="shareName" maxlength="40" autocomplete="name" aria-describedby="shareAviso">
+    <p id="shareAviso" class="shint">El enlace y la imagen muestran qué materias tienes aprobadas y en curso, y el nombre si lo escribes. No incluyen tus notas, tu índice académico ni los nombres de tus electivas.</p>
+    <img id="sharePrev" alt="Vista previa de la imagen que se compartirá con tu avance en la malla" width="1080" height="1350" hidden>
+    <p id="shareMsg" role="status" aria-live="polite"></p>
+    <div id="shareAlt" hidden>
+      <label for="shareLink">Enlace de tu progreso</label>
+      <input id="shareLink" readonly>
+      <a id="shareWa" class="wa" target="_blank" rel="noopener">Abrir WhatsApp</a>
+    </div>
+    <div class="btns">
+      <button type="button" id="shareCancel">Cerrar</button>
+      <button type="submit" id="shareGo" class="primary">Compartir</button>
+    </div>
+  </form>
+</dialog>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="modal">
   <div class="box">
@@ -109,6 +133,8 @@
 <script src="js/search.js" defer></script>
 <script src="js/plan.js" defer></script>
 <script src="js/router.js" defer></script>
+<script src="js/share-codec.js" defer></script>
+<script src="js/share-image.js" defer></script>
 <script src="js/dom.js" defer></script>
 <script src="js/toast.js" defer></script>
 <script src="js/confirm.js" defer></script>
@@ -126,6 +152,8 @@
 <script src="js/list-view.js" defer></script>
 <script src="js/view-switch.js" defer></script>
 <script src="js/io-ui.js" defer></script>
+<script src="js/share-ui.js" defer></script>
+<script src="js/share-view.js" defer></script>
 <script src="js/nav.js" defer></script>
 <script src="js/pwa.js" defer></script>
 </body>

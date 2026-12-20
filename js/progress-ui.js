@@ -1,8 +1,15 @@
-// Puente entre lo guardado (Progreso, js/storage.js) y la carrera abierta: guarda tras cada cambio,
+// Puente entre lo guardado (Progreso, js/storage.js) y la carrera abierta: guarda tras cada cambio (nunca en modo solo lectura),
 // carga en curso, notas y electivas al abrirla y avisa con toast de lo que no se pudo leer, usar o guardar.
 // Escribe `extra` (js/state.js) al cargar; lee current, passed, idx y byCode.
 let saveWarned = false;
+// Aviso de que el progreso a la vista es ajeno (modo solo lectura, js/share-view.js) y no se cambia ni guarda
+function avisarSoloLectura(){
+  toast("Estás viendo un progreso compartido",
+    "Este progreso no se puede cambiar y no se guarda nada de él. Pulsa <b>Volver a mi progreso</b> para ver y editar el tuyo.", "warn");
+}
 function savePassed(){
+  // Con un progreso ajeno a la vista nunca se escribe en localStorage
+  if (soloLectura){ avisarSoloLectura(); return; }
   const okPassed = Progreso.save(current, passed);
   const okExtra = Progreso.saveExtra(current, Registro.serializar(extra));
   if (okPassed && okExtra) return;
