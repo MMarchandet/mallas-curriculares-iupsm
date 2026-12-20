@@ -1,7 +1,8 @@
 // Modo solo lectura: al abrir "#/<id>/c/<datos>" (enlace para compartir) muestra el progreso de otra
 // persona en el tablero y la lista sin tocar el propio, con una banda "Estás viendo el progreso de …".
 // Es el único archivo que escribe `soloLectura` (js/state.js); mientras está activo, savePassed y las
-// acciones de registro no guardan nada y avisan (js/progress-ui.js y js/actions.js).
+// acciones de registro no guardan nada y avisan (js/progress-ui.js y js/actions.js). `salir` lo
+// desactiva en cualquier salida (menú u otra carrera) y suelta el progreso ajeno.
 // Si el enlace no es válido, una banda de aviso dice por qué y se abre la carrera propia.
 const ModoCompartido = (() => {
   const banda = $("banda"), txt = $("bandaTxt"), btn = $("bandaBtn");
@@ -40,13 +41,23 @@ const ModoCompartido = (() => {
       "Se muestran sin ellos:", "warn", lista);
   }
 
+  // Deja el modo solo lectura: sin banda, con el botón de compartir y sin el progreso ajeno en
+  // passed/extra (el propio lo vuelve a cargar openCareer al abrir una carrera; el menú lee lo guardado).
+  function salir(){
+    if (soloLectura){
+      passed = new Set();
+      extra = Registro.vacio();
+    }
+    soloLectura = false;
+    ocultar();
+    $("shareBtn").hidden = false;
+  }
+
   // Decide con qué progreso se abre la carrera `k` (byCode ya armado). Con `datos` válidos activa el
   // modo solo lectura y devuelve {aprobadas, cursando}; sin datos, o si no son válidos (avisa el motivo
   // y deja la dirección en "#/<id>"), lo desactiva y devuelve null para abrir el progreso propio.
   function abrir(k, datos){
-    soloLectura = false;
-    ocultar();
-    $("shareBtn").hidden = false;
+    salir();
     if (!datos) return null;
     const r = Compartir.decodificar(CAREERS[k], datos);
     if (!r.ok){
@@ -63,5 +74,5 @@ const ModoCompartido = (() => {
 
   btn.addEventListener("click", e => { e.stopPropagation(); if (alPulsar) alPulsar(); });
 
-  return {abrir};
+  return {abrir, salir};
 })();
