@@ -151,3 +151,47 @@ test("un enlace dañado avisa con el motivo y abre la carrera propia sin tocar n
   await expect(banda).toBeHidden();
   expect(await almacen(page)).toEqual(antes);
 });
+
+test("Atrás/Adelante, recarga y salida por el menú: el modo solo lectura entra y sale sin tocar localStorage", async ({ page }) => {
+  const propio = await guardarPropio(page);
+  const ajeno = await enlaceAjeno(page, "Luis");
+  const antes = await almacen(page);
+  const banda = page.locator("#banda");
+  const soloLectura = () => page.evaluate(() => soloLectura);
+  const enPropio = async () => {
+    await expect(banda).toBeHidden();
+    await expect(page.locator("#shareBtn")).toBeVisible();
+    await expect(page.locator("#tMat")).toHaveText(String(propio.sem1.length));
+    await expect(page.locator("#tIdx")).toHaveText("17.00");
+    expect(await soloLectura()).toBe(false);
+  };
+  const enAjeno = async () => {
+    await expect(banda).toContainText("Estás viendo el progreso de Luis");
+    await expect(page.locator("#tMat")).toHaveText(String(ajeno.aprobadas.length));
+    expect(await soloLectura()).toBe(true);
+  };
+
+  await page.goto("index.html#/civ");
+  await enPropio();
+  await page.goto("index.html" + ajeno.hash);
+  await enAjeno();
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/civ$/);
+  await enPropio();
+  await page.goForward();
+  await expect(page).toHaveURL(/#\/civ\/c\//);
+  await enAjeno();
+  await page.reload();
+  await enAjeno();
+  expect(await almacen(page)).toEqual(antes);
+
+  // Salida por el menú: sin modo solo lectura, el menú muestra el avance propio y la carrera el propio
+  await page.locator("#backBtn").click();
+  await expect(page.locator("#menu")).toBeVisible();
+  expect(await soloLectura()).toBe(false);
+  expect(await page.evaluate(() => passed.size)).toBe(0); // el progreso ajeno se soltó
+  await expect(page.locator("#menuGrid .career", { hasText: "Ingeniería Civil" })).toContainText(`${propio.sem1.length} materias aprobadas`);
+  await page.locator("#menuGrid .career", { hasText: "Ingeniería Civil" }).click();
+  await enPropio();
+  expect(await almacen(page)).toEqual(antes);
+});
