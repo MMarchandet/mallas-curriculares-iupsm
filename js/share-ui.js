@@ -93,6 +93,7 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
   }
 
   function abrir(){
+    if (soloLectura) return; // solo se comparte el progreso propio (el botón está oculto en ese modo)
     preparado = null;
     pendiente = generando = enviando = false;
     alt.hidden = true;
@@ -140,7 +141,8 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
     actualizarBoton();
     try {
       const p = await preparar();
-      if (!p) return;
+      // Si el diálogo se cerró mientras tanto (p. ej. al cambiar de ruta), no se comparte nada
+      if (!p || !dlg.open) return;
       const archivo = p.png && new File([p.png], MensajeCompartir.archivo(current), {type: "image/png"});
       const conArchivo = !!(archivo && navigator.share && navigator.canShare && navigator.canShare({files: [archivo]}));
       try {
@@ -181,5 +183,12 @@ const DialogoCompartir = typeof document === "undefined" ? null : (() => {
   });
   dlg.addEventListener("close", () => { clearTimeout(espera); pedido++; });
 
-  return {abrir};
+  // Cierra el diálogo y descarta la imagen en preparación. Lo llama ModoCompartido (js/share-view.js) en
+  // cada cambio de ruta, para que nunca quede abierto con el progreso de otra carrera o uno ajeno.
+  function cerrar(){
+    if (dlg.open) dlg.close();
+    preparado = null;
+  }
+
+  return {abrir, cerrar};
 })();

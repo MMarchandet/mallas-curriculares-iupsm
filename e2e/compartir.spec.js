@@ -165,3 +165,23 @@ test("sin og:url absoluto se avisa y no se ofrece ningún enlace", async ({ page
   await expect(page.locator("#shareAlt")).toBeHidden();
   expect(await page.locator("#shareLink").inputValue()).toBe("");
 });
+
+test("el diálogo se cierra al cambiar de ruta y no se abre con un progreso ajeno", async ({ page }) => {
+  await conProgreso(page);
+  await abrirDialogo(page);
+  const ajeno = await page.evaluate(() => Router.format("civ", {compartido: Compartir.codificar(CAREERS.civ, {}).texto}));
+  await page.evaluate(h => { location.hash = h; }, ajeno);
+  await expect(page.locator("#banda")).toBeVisible();
+  await expect(page.locator("#shareDlg")).toBeHidden();
+  await expect(page.locator("#shareBtn")).toBeHidden();
+  // Ni llamándolo a mano se abre con el progreso ajeno a la vista
+  await page.evaluate(() => DialogoCompartir.abrir());
+  await expect(page.locator("#shareDlg")).toBeHidden();
+
+  await page.goBack();
+  await expect(page.locator("#banda")).toBeHidden();
+  await abrirDialogo(page);
+  await page.evaluate(() => { location.hash = Router.format(null); });
+  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#shareDlg")).toBeHidden();
+});

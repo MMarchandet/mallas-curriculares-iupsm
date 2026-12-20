@@ -41,7 +41,7 @@ const ModoCompartido = (() => {
       "Se muestran sin ellos:", "warn", lista);
   }
 
-  // Deja el modo solo lectura: sin banda, con el botón de compartir y sin el progreso ajeno en
+  // Deja el modo solo lectura (y cierra el diálogo de compartir): sin banda, con el botón de compartir y sin el progreso ajeno en
   // passed/extra (el propio lo vuelve a cargar openCareer al abrir una carrera; el menú lee lo guardado).
   function salir(){
     if (soloLectura){
@@ -51,6 +51,7 @@ const ModoCompartido = (() => {
     soloLectura = false;
     ocultar();
     $("shareBtn").hidden = false;
+    DialogoCompartir.cerrar(); // nunca armar "Compartir mi progreso" con datos de otra ruta
   }
 
   // Decide con qué progreso se abre la carrera `k` (byCode ya armado). Con `datos` válidos activa el
