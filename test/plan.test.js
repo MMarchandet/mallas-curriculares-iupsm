@@ -2,8 +2,6 @@
 // Pruebas de la lógica pura de js/plan.js. Uso: node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const Rules = require('../js/rules.js');
 const Plan = require('../js/plan.js');
 
@@ -101,8 +99,7 @@ test('simulate: UC exigidas', () => {
 });
 
 test('datos reales: la ruta crítica es coherente en cada carrera', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  const { CAREERS } = new Function(src + '\nreturn {CAREERS};')();
+  const { CAREERS } = require('../test-helpers/careers.js');
   for (const [k, C] of Object.entries(CAREERS)) {
     const i = Rules.buildIndex(C);
     const r = Plan.criticalPath(i, new Set());

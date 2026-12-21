@@ -4,6 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mallas curriculares · IUPSM “Santiago Mariño”</title>
+<meta name="description" content="Mallas curriculares interactivas de las 8 carreras del IUPSM “Santiago Mariño”: prelaciones con flechas, materias aprobadas y contador de unidades de crédito.">
+<meta name="theme-color" content="#0d2a66" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1420" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<!-- Vista previa al compartir el enlace (las URL de og:image y og:url deben ser absolutas) -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_VE">
+<meta property="og:site_name" content="Mallas curriculares IUPSM">
+<meta property="og:title" content="Mallas curriculares · IUPSM “Santiago Mariño”">
+<meta property="og:description" content="Mallas curriculares interactivas de las 8 carreras del IUPSM: prelaciones con flechas, materias aprobadas y contador de unidades de crédito.">
+<meta property="og:url" content="https://mmarchandet.github.io/mallas-curriculares-iupsm/">
+<meta property="og:image" content="https://mmarchandet.github.io/mallas-curriculares-iupsm/img/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mallas curriculares del IUPSM “Santiago Mariño”: tarjetas de materias por semestre unidas por flechas de prelación">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/styles.css">
 <script src="js/theme.js"></script>
 </head>
@@ -28,8 +47,14 @@
 
 <div id="app">
   <div id="appAccent"></div>
+  <div id="banda" class="banda" hidden>
+    <p id="bandaTxt"></p>
+    <button id="bandaBtn" type="button"></button>
+  </div>
   <div id="topbar">
     <button id="backBtn">← Volver al menú</button>
+    <button id="vistaBtn" type="button" aria-pressed="false">☰ Vista de lista</button>
+    <button id="shareBtn" type="button">Compartir mi progreso</button>
   </div>
   <div class="legend" id="legend"></div>
   <div class="hint">HT: horas teoría · HP: horas práctica · HL: horas laboratorio · TH: total horas · Círculo: unidades de crédito (UC)</div>
@@ -41,10 +66,12 @@
     </div>
     <span id="qStatus" class="qstatus" role="status"></span>
     <span id="avCount" class="avcount" role="status"></span>
+    <span id="cuCount" class="cucount" role="status"></span>
   </div>
   <div id="tracker">
     <div class="blk"><div class="big"><span id="tUC">0</span> <small>/ <span id="tUCTotal">0</span> UC</small></div><div class="lbl">Créditos aprobados</div></div>
     <div class="blk"><div class="big"><span id="tMat">0</span> <small>/ <span id="tMatTotal">0</span></small></div><div class="lbl">Materias aprobadas</div></div>
+    <div class="blk"><div class="big"><span id="tIdx">—</span></div><div class="lbl">Índice académico · <span id="tIdxN">0 materias con nota</span></div></div>
     <div class="bar"><div id="tBar"></div></div>
     <div class="pct" id="tPct">0%</div>
     <button id="tReset" title="Desmarcar todas las materias">Reiniciar</button>
@@ -62,9 +89,29 @@
     </details>
   </section>
   <div class="scroller"><div id="board"><svg id="wires"></svg></div></div>
+  <section id="lista" aria-label="Materias por semestre" hidden></section>
   <div class="total" id="totalLine"></div>
   <footer><ul id="notes"></ul></footer>
 </div>
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <form id="shareForm">
+    <h4 id="shareTitle">Compartir mi progreso</h4>
+    <label for="shareName">Tu nombre (opcional)</label>
+    <input id="shareName" maxlength="40" autocomplete="name" aria-describedby="shareAviso">
+    <p id="shareAviso" class="shint">El enlace y la imagen muestran qué materias tienes aprobadas y en curso, y el nombre si lo escribes. No incluyen tus notas, tu índice académico ni los nombres de tus electivas.</p>
+    <img id="sharePrev" alt="Vista previa de la imagen que se compartirá con tu avance en la malla" width="1080" height="1350" hidden>
+    <p id="shareMsg" role="status" aria-live="polite"></p>
+    <div id="shareAlt" hidden>
+      <label for="shareLink">Enlace de tu progreso</label>
+      <input id="shareLink" readonly>
+      <a id="shareWa" class="wa" target="_blank" rel="noopener">Abrir WhatsApp</a>
+    </div>
+    <div class="btns">
+      <button type="button" id="shareCancel">Cerrar</button>
+      <button type="submit" id="shareGo" class="primary">Compartir</button>
+    </div>
+  </form>
+</dialog>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="modal">
   <div class="box">
@@ -80,11 +127,34 @@
 <script src="js/data.js" defer></script>
 <script src="js/storage.js" defer></script>
 <script src="js/rules.js" defer></script>
+<script src="js/record.js" defer></script>
 <script src="js/io.js" defer></script>
 <script src="js/onboarding.js" defer></script>
 <script src="js/search.js" defer></script>
 <script src="js/plan.js" defer></script>
-<script src="js/ui.js" defer></script>
+<script src="js/router.js" defer></script>
+<script src="js/share-codec.js" defer></script>
+<script src="js/share-image.js" defer></script>
+<script src="js/dom.js" defer></script>
+<script src="js/toast.js" defer></script>
+<script src="js/confirm.js" defer></script>
+<script src="js/state.js" defer></script>
+<script src="js/progress-ui.js" defer></script>
+<script src="js/wires.js" defer></script>
+<script src="js/selection.js" defer></script>
+<script src="js/plan-ui.js" defer></script>
+<script src="js/actions.js" defer></script>
+<script src="js/tracker.js" defer></script>
+<script src="js/menu.js" defer></script>
+<script src="js/legend.js" defer></script>
+<script src="js/board.js" defer></script>
+<script src="js/record-ui.js" defer></script>
+<script src="js/list-view.js" defer></script>
+<script src="js/view-switch.js" defer></script>
 <script src="js/io-ui.js" defer></script>
+<script src="js/share-ui.js" defer></script>
+<script src="js/share-view.js" defer></script>
+<script src="js/nav.js" defer></script>
+<script src="js/pwa.js" defer></script>
 </body>
 </html>

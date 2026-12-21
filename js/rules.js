@@ -82,18 +82,41 @@ const Rules = (() => {
   }
 
   // Depura un progreso guardado: quita códigos inexistentes y materias cuyas prelaciones
-  // no estén aprobadas (repite hasta estabilizar). Modifica `passed`.
+  // no estén aprobadas (repite hasta estabilizar). Modifica `passed` y devuelve lo quitado,
+  // [{codigo, motivo}], para poder avisar.
   function cleanPassed(idx, passed){
+    const quitadas = [];
     let clean = false;
     while (!clean){
       clean = true;
       [...passed].forEach(c => {
         const cu = idx.byCode[c];
-        if (!cu){ passed.delete(c); clean = false; return; }
-        if ((cu.p || []).some(pc => idx.byCode[pc] && !passed.has(pc))){ passed.delete(c); clean = false; }
+        if (!cu){ passed.delete(c); clean = false; quitadas.push({codigo: c, motivo: "código inexistente en la carrera"}); return; }
+        if ((cu.p || []).some(pc => idx.byCode[pc] && !passed.has(pc))){
+          passed.delete(c); clean = false;
+          quitadas.push({codigo: c, motivo: "sus prelaciones ya no están aprobadas"});
+        }
       });
     }
-    return passed;
+    return quitadas;
+  }
+
+  // Depuración estricta (importación y enlace de compartir): quita las aprobadas que incumplen
+  // prelaciones, correquisitos o UC exigidas según canPass, evaluando cada una sin sí misma, y repite
+  // porque quitar una puede invalidar otras. Supone códigos existentes en la carrera.
+  // Modifica `passed` y devuelve lo quitado, [{codigo, motivo}], para poder avisar.
+  function depurarAprobadas(idx, passed){
+    const quitadas = [];
+    let cambio = true;
+    while (cambio){
+      cambio = false;
+      [...passed].forEach(c => {
+        passed.delete(c);
+        if (canPass(idx, passed, c).ok) passed.add(c);
+        else { quitadas.push({codigo: c, motivo: "no cumple prelaciones, correquisitos o UC exigidas"}); cambio = true; }
+      });
+    }
+    return quitadas;
   }
 
   // Códigos de las materias no aprobadas que se pueden cursar ya: prelaciones, correquisitos
@@ -113,7 +136,7 @@ const Rules = (() => {
     return {uc, n, mat, totalUC: career.total};
   }
 
-  return {buildIndex, reqUC, ucApproved, canPass, unpassCascade, unpassMany, approveMany, cleanPassed, availableNow, stats};
+  return {buildIndex, reqUC, ucApproved, canPass, unpassCascade, unpassMany, approveMany, cleanPassed, depurarAprobadas, availableNow, stats};
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Rules;

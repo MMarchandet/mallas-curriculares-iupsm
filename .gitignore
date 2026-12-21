@@ -1,0 +1,5 @@
+# Dependencias y resultados de las pruebas E2E (e2e/)
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/

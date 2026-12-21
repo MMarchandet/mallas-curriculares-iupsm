@@ -14,8 +14,14 @@ const Onboarding = (() => {
     box.id = "onboarding";
     box.setAttribute("role", "note");
     const txt = document.createElement("span");
-    txt.textContent = "Consejo: haz clic en una materia para ver sus prelaciones, pulsa ✓ para marcarla como aprobada. " +
-      "Con el teclado: Tab para moverte, Enter o espacio para fijar el resaltado.";
+    // En la vista de lista (js/list-view.js) no hay botón ✓: se aprueba desde el panel de la materia
+    const enLista = typeof ListaVista !== "undefined" && ListaVista && ListaVista.visible();
+    txt.textContent = (enLista
+      ? "Consejo: toca una materia para ver sus acciones (aprobar, cursando, nota y nombre de la electiva); " +
+        "con «Aprobar semestre completo» marcas un semestre entero. "
+      : "Consejo: haz clic en una materia para ver sus prelaciones y sus acciones (aprobar, cursando, " +
+        "nota y nombre de la electiva); pulsa ✓ para marcarla como aprobada. ") +
+      "Con el teclado: Tab para moverte, Enter o espacio para fijar la materia y Escape para cerrar sus acciones.";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.textContent = "Entendido";

@@ -20,9 +20,11 @@ const careers = {
 const validar = d => IO.validar(careers, Rules, d);
 const motivos = r => r.descartes.map(d => d.codigo + ':' + d.motivo.split(' ')[0]);
 
-test('exportar produce version y códigos por carrera, incluso vacíos', () => {
+const vacia = { aprobadas: [], cursando: [], notas: {}, electivas: {} };
+
+test('exportar produce la versión 2 con todas las carreras, incluso vacías', () => {
   const out = IO.exportar({ t: careers.t, u: careers.t }, { t: new Set(['A', 'B']) });
-  assert.deepEqual(out, { version: 1, carreras: { t: ['A', 'B'], u: [] } });
+  assert.deepEqual(out, { version: 2, carreras: { t: { ...vacia, aprobadas: ['A', 'B'] }, u: vacia } });
 });
 
 test('un export válido se importa sin descartes (ida y vuelta)', () => {
@@ -33,8 +35,8 @@ test('un export válido se importa sin descartes (ida y vuelta)', () => {
 });
 
 test('estructura general inválida devuelve error y no importa nada', () => {
-  for (const d of [null, 5, 'x', [], {}, { version: 2, carreras: {} }, { version: 1 },
-                   { version: 1, carreras: [] }, { version: 1, carreras: 'x' }]) {
+  for (const d of [null, 5, 'x', [], {}, { version: 3, carreras: {} }, { version: '1', carreras: {} }, { version: 1 }, { version: 2 },
+                   { version: 1, carreras: [] }, { version: 1, carreras: 'x' }, { version: 2, carreras: [] }]) {
     const r = validar(d);
     assert.ok(r.error, JSON.stringify(d));
     assert.equal(r.carreras, undefined);
@@ -94,12 +96,85 @@ test('los motivos quedan registrados por cada descarte', () => {
 });
 
 test('con datos reales: un progreso completo de cada carrera se importa sin descartes', () => {
-  const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  const CAREERS = vm.runInNewContext(src + '\nCAREERS');
+  const { CAREERS } = require('../test-helpers/careers.js');
   const progreso = {};
   for (const k in CAREERS) progreso[k] = CAREERS[k].sem.flat().map(cu => cu.c);
   const r = IO.validar(CAREERS, Rules, IO.exportar(CAREERS, progreso));
   assert.deepEqual(r.descartes, []);
   for (const k in CAREERS) assert.equal(r.carreras[k].length, progreso[k].length);
+});
+
+// ---------- Versión 2: cursando, notas y electivas ----------
+const Reg = require('../js/record.js');
+const careers2 = {
+  t: {
+    total: 0,
+    sem: [
+      [{ c: 'A', n: 'A', uc: 2, p: [] }, { c: 'D', n: 'D', uc: 2, p: [] }],
+      [{ c: 'B', n: 'B', uc: 3, p: ['A'] }, { c: 'L', n: 'Electiva I', uc: 3, p: [], px: '*' }],
+    ],
+  },
+};
+const validar2 = d => IO.validar(careers2, Rules, d);
+
+test('v2: exportar incluye cursando, notas y electivas (desde el estado de Registro o ya serializado)', () => {
+  const ex = Reg.vacio();
+  ex.cursando.add('B');
+  ex.notas.set('A', 17.5);
+  ex.electivas.set('L', 'Robótica');
+  const esperado = { aprobadas: ['A'], cursando: ['B'], notas: { A: 17.5 }, electivas: { L: 'Robótica' } };
+  assert.deepEqual(IO.exportar(careers2, { t: new Set(['A']) }, { t: ex }).carreras.t, esperado);
+  assert.deepEqual(IO.exportar(careers2, { t: ['A'] }, { t: Reg.serializar(ex) }).carreras.t, esperado);
+});
+
+test('v2: ida y vuelta sin descartes', () => {
+  const ex = Reg.vacio();
+  ex.cursando.add('B');
+  ex.notas.set('A', 20).set('D', 10);
+  ex.electivas.set('L', 'Robótica');
+  const json = JSON.parse(JSON.stringify(IO.exportar(careers2, { t: new Set(['A', 'D']) }, { t: ex })));
+  const r = validar2(json);
+  assert.equal(r.version, 2);
+  assert.deepEqual(r.descartes, []);
+  assert.deepEqual(r.carreras.t.sort(), ['A', 'D']);
+  assert.deepEqual(r.extras.t, { cursando: ['B'], notas: { A: 20, D: 10 }, electivas: { L: 'Robótica' } });
+});
+
+test('v2: descarta con motivo lo inválido de cursando, notas y electivas', () => {
+  const r = validar2({ version: 2, carreras: { t: {
+    aprobadas: ['A', 'ZZ'],
+    cursando: ['A', 'B', 'B', 'X'],
+    notas: { A: 8, D: 15 },
+    electivas: { L: '<b>Robótica</b>', A: 'x' },
+  } } });
+  assert.deepEqual(r.carreras.t, ['A']);
+  assert.deepEqual(r.extras.t, { cursando: ['B'], notas: {}, electivas: { L: '<b>Robótica</b>' } });
+  assert.equal(r.descartes.length, 7);
+  assert.ok(r.descartes.every(d => d.carrera === 't' && d.motivo));
+});
+
+test('v2: carrera con datos mal formados se descarta con aviso; bloques opcionales pueden faltar', () => {
+  for (const item of [['A'], 'A', null, { cursando: [] }, { aprobadas: 'A' }]) {
+    const r = validar2({ version: 2, carreras: { t: item } });
+    assert.deepEqual(r.carreras, {}, JSON.stringify(item));
+    assert.equal(r.descartes.length, 1);
+    assert.equal(r.descartes[0].codigo, null);
+  }
+  const r = validar2({ version: 2, carreras: { t: { aprobadas: ['A'] } } });
+  assert.deepEqual(r.descartes, []);
+  assert.deepEqual(r.extras.t, { cursando: [], notas: {}, electivas: {} });
+});
+
+test('v2: una materia en curso cuyo requisito se descarta también se descarta', () => {
+  const r = validar2({ version: 2, carreras: { t: { aprobadas: ['ZZ'], cursando: ['B'] } } });
+  assert.deepEqual(r.extras.t.cursando, []);
+  assert.ok(r.descartes.some(d => d.codigo === 'B' && /en curso/.test(d.motivo)));
+});
+
+test('v1 sigue aceptándose: extras es null', () => {
+  const r = validar2({ version: 1, carreras: { t: ['A', 'B'] } });
+  assert.equal(r.version, 1);
+  assert.deepEqual(r.carreras.t, ['A', 'B']);
+  assert.equal(r.extras, null);
+  assert.deepEqual(r.descartes, []);
 });

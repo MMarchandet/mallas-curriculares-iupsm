@@ -12,12 +12,12 @@ const COMMON_NOTES = [
 
 const CAREERS = {
 sis: {
- title:"Ingeniería de Sistemas", plan:"Plan de estudio 2011", pref:"47", color:"pink", total:189,
+ title:"Ingeniería de Sistemas", plan:"Plan de estudios 2012-1 (código 47)", pref:"47", color:"pink", total:189,
  areas:{ bas:["Ciencias básicas (matemática y física)","teal"], prog:["Lógica y programación","green"], sis:["Ingeniería de sistemas","pink"], hard:["Computación y hardware","orange"], ger:["Formación gerencial","blue"], int:["Formación integral","yellow"], ele:["Electivas","purple"], prac:["Prácticas profesionales","navy"], soc:["Extensión social (servicio comunitario)","gray"] },
  notes:[
-  "<b>4700006</b> Taller de inducción al servicio comunitario: a partir de la décima semana del sexto semestre (sin UC).",
-  "Metodología de la Investigación II exige además 97 UC aprobadas; Ética y Deontología Profesional exige 155 UC aprobadas.",
-  "La pasantía dura veinte (20) horas semanales y exige el noveno semestre aprobado."
+  "<b>4700006</b> Taller de inducción al servicio comunitario: a partir de la décima semana del sexto semestre; no otorga UC y exige 97 UC aprobadas.",
+  "Metodología de la Investigación II exige además 97 UC aprobadas; Ética y Deontología Profesional y el Proyecto de investigación exigen 155 UC aprobadas.",
+  "La pasantía dura veinte (20) horas semanales y exige el noveno semestre aprobado y 175 UC."
  ],
  sem:[
  [
@@ -77,7 +77,7 @@ sis: {
   {c:"4702326",n:"Ingeniería económica",ht:1,hp:2,hl:0,uc:2,a:"ger",p:["4701244","4702222"]},
   {c:"4701236",n:"Metodología de la investigación II",ht:2,hp:2,hl:0,uc:3,a:"int",p:["4703121"],px:"97 UC"},
   {c:"4701336",n:"Electiva III",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"},
-  {c:"4700006",n:"Taller de inducción al servicio comunitario",ht:0,hp:0,hl:0,uc:0,a:"soc",p:[],px:"10ª semana del VI sem."}
+  {c:"4700006",n:"Taller de inducción al servicio comunitario",ht:0,hp:0,hl:0,uc:0,a:"soc",p:[],px:"10ª semana del VI sem. / 97 UC"}
  ],
  [
   {c:"4703337",n:"Programación no numérica II",ht:2,hp:2,hl:0,uc:3,a:"prog",p:["4703336"]},
@@ -103,12 +103,12 @@ sis: {
   {c:"4704339",n:"Auditoría y evaluación de sist.",ht:2,hp:2,hl:0,uc:3,a:"sis",p:["4702338"]},
   {c:"4702329",n:"Administración de sist. de infor.",ht:2,hp:0,hl:0,uc:2,a:"sis",p:["4703338"]},
   {c:"4702339",n:"Diseño y evaluación de proyectos",ht:2,hp:2,hl:0,uc:3,a:"ger",p:["4704338"]},
-  {c:"4701449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"VIII sem. aprobado"},
+  {c:"4701449",n:"Proyecto de investigación",ht:2,hp:6,hl:0,uc:4,a:"prac",p:[],px:"VIII sem. aprobado / 155 UC"},
   {c:"4701329",n:"Ética y deontología profesional",ht:2,hp:0,hl:0,uc:2,a:"int",p:[],px:"155 UC"},
   {c:"4701339",n:"Electiva VI",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"*"}
  ],
  [
-  {c:"4714810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"IX aprobado"},
+  {c:"4714810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"IX aprobado / 175 UC"},
   {c:"4714610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:["4701449"]}
  ]]
 },
@@ -141,7 +141,7 @@ arq: {
  ],
  [
   {c:"4101253",n:"Taller de diseño III",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4102232","4101252","4101232"]},
-  {c:"4102233",n:"Teoría de la forma",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101252"]},
+  {c:"4102233",n:"Teoría de la forma",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101252","4102232"]},
   {c:"4101233",n:"Estructuras I",ht:2,hp:3,hl:0,uc:3,a:"tec",p:["4101242"]},
   {c:"4101243",n:"Matemáticas III",ht:3,hp:2,hl:0,uc:4,a:"bas",p:["4101242"]},
   {c:"4101223",n:"Inglés II",ht:1,hp:2,hl:0,uc:2,a:"int",p:["4101122"]},
@@ -184,7 +184,7 @@ arq: {
  ],
  [
   {c:"4101358",n:"Taller de diseño VIII",ht:2,hp:7,hl:0,uc:5,a:"dis",p:["4101357","4103337"]},
-  {c:"4101438",n:"Conservación y restauración de monumentos",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101357"]},
+  {c:"4101438",n:"Conservación y restauración de monumentos",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4101357","4101235","4102337"]},
   {c:"4102338",n:"Historia de la tecnología",ht:3,hp:0,hl:0,uc:3,a:"hist",p:["4102337","4101357"]},
   {c:"4101338",n:"Electiva VI",ht:3,hp:0,hl:0,uc:3,a:"ele",p:[],px:"140 UC"},
   {c:"4100008",n:"Proyecto de servicio comunitario (cont.)",ht:4,hp:0,hl:0,uc:0,a:"soc",p:["4100007"]}
@@ -382,7 +382,7 @@ ele: {
   {c:"4301339",n:"Electiva VI",ht:2,hp:2,hl:0,uc:3,a:"ele",p:[],px:"150 UC"}
  ],
  [
-  {c:"4314610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:[],px:"169 UC"},
+  {c:"4314610",n:"Trabajo de grado",ht:2,hp:12,hl:0,uc:6,a:"prac",p:["4301449"],px:"169 UC"},
   {c:"4314810",n:"Pasantía",ht:0,hp:20,hl:0,uc:8,a:"prac",p:[],px:"169 UC"}
  ]]
 },

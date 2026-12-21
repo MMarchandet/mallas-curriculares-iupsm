@@ -2,8 +2,6 @@
 // Pruebas de la lógica pura de js/rules.js. Uso: node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const Rules = require('../js/rules.js');
 
 // Malla mínima: A(2 UC) -> B(3 UC) -> C(3 UC); D sin prelación; E exige 5 UC; F depende de A y D.
@@ -110,8 +108,12 @@ test('approveMany encadena materias del mismo grupo y reporta las bloqueadas', (
 test('cleanPassed quita códigos inexistentes y los que incumplen prelaciones, en cadena', () => {
   const { idx } = nuevo();
   const passed = new Set(['ZZZ', 'B', 'C', 'D']); // B sin A -> cae B y luego C
-  Rules.cleanPassed(idx, passed);
+  const quitadas = Rules.cleanPassed(idx, passed);
   assert.deepEqual([...passed], ['D']);
+  // Devuelve lo quitado con su motivo, para avisar
+  assert.deepEqual(quitadas.map(q => q.codigo).sort(), ['B', 'C', 'ZZZ']);
+  assert.match(quitadas.find(q => q.codigo === 'ZZZ').motivo, /inexistente/);
+  assert.match(quitadas.find(q => q.codigo === 'C').motivo, /prelaciones/);
 });
 
 test('stats cuenta UC y materias aprobadas', () => {
@@ -120,8 +122,7 @@ test('stats cuenta UC y materias aprobadas', () => {
 });
 
 test('con datos reales (Sistemas): aprobar semestre a semestre completa la carrera', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  const { CAREERS } = new Function(src + '\nreturn {CAREERS};')();
+  const { CAREERS } = require('../test-helpers/careers.js');
   const C = CAREERS.sis;
   const idx = Rules.buildIndex(C);
   const passed = new Set();
@@ -212,8 +213,27 @@ test('unpassCascade no arrastra por correquisito, solo por prelación', () => {
 test('cleanPassed no depura por correquisitos pendientes', () => {
   const { idx } = nuevoCo();
   const passed = new Set(['A', 'X2']); // X1 (su correquisito) no está aprobado
-  Rules.cleanPassed(idx, passed);
+  assert.deepEqual(Rules.cleanPassed(idx, passed), []);
   assert.deepEqual([...passed].sort(), ['A', 'X2']);
+});
+
+test('depurarAprobadas quita en cadena por prelaciones, UC y correquisitos, y lo informa', () => {
+  const { idx } = nuevo();
+  const passed = new Set(['B', 'C', 'D', 'E']); // B sin A -> cae B, luego C; E exige 5 UC y queda D (2)
+  const quitadas = Rules.depurarAprobadas(idx, passed);
+  assert.deepEqual([...passed], ['D']);
+  assert.deepEqual(quitadas.map(q => q.codigo).sort(), ['B', 'C', 'E']);
+  assert.ok(quitadas.every(q => /prelaciones, correquisitos o UC/.test(q.motivo)));
+  const co = nuevoCo();
+  const conCo = new Set(['X1']); // X1 sin prelaciones, pero su correquisito X2 exige A -> cae
+  assert.deepEqual(Rules.depurarAprobadas(co.idx, conCo).map(q => q.codigo), ['X1']);
+});
+
+test('depurarAprobadas no toca un progreso válido, incluido un par de correquisitos', () => {
+  const { idx } = nuevoCo();
+  const passed = new Set(['A', 'X1', 'X2']);
+  assert.deepEqual(Rules.depurarAprobadas(idx, passed), []);
+  assert.deepEqual([...passed].sort(), ['A', 'X1', 'X2']);
 });
 
 test('availableNow: sin aprobadas solo están disponibles las materias sin requisitos', () => {
