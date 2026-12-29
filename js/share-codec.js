@@ -3,20 +3,25 @@
 // Lógica pura, sin DOM ni almacenamiento. Nunca lleva notas, índice ni nombres de electivas.
 // Funciona como script clásico en el navegador (global Compartir) y con require() en Node.
 //
-// Formato de <datos> (versión 1):   1<estados>[.<nombre>]
-//   "1"        versión del formato (un carácter).
+// Formato de <datos> (versión 2, la que se genera):   2<estados>[.<nombre>].<control>
+//   "2"        versión del formato (un carácter).
 //   <estados>  base64url sin relleno de: 2 bytes de huella de la carrera (FNV-1a de sus códigos en
 //              orden, plegado a 16 bits) + 2 bits por materia en el orden de la malla (semestre a
 //              semestre), del bit más alto al más bajo de cada byte: 00 pendiente, 01 cursando,
 //              10 aprobada (11 no se usa). Los bits sobrantes del último byte van en 0.
 //   <nombre>   opcional: base64url sin relleno del nombre en UTF-8 (máx. MAX_NOMBRE unidades de texto).
+//   <control>  2 caracteres base64url (12 bits) de un hash FNV-1a de todo lo anterior, incluida la
+//              versión. Si el enlace llega cortado (o alterado) no cuadra: si las materias llegaron
+//              completas se muestran sin nombre y con aviso (`cortado`); si no, se rechaza ("cortado").
+// La versión 1 (1<estados>[.<nombre>], sin control) se sigue leyendo: son los enlaces ya compartidos.
 // Todos los caracteres son A-Z a-z 0-9 - _ y ".", que no se escapan en el hash.
 const Compartir = (() => {
   // Rules y Registro son globales en el navegador (se cargan antes) y se importan en Node.
   const R = typeof Rules !== "undefined" ? Rules : require("./rules.js");
   const Reg = typeof Registro !== "undefined" ? Registro : require("./record.js");
 
-  const VERSION = "1";
+  const VERSION = "2";
+  const VERSION_ANTERIOR = "1";
   const MAX_NOMBRE = 40;
   const SEP = ".";
 
@@ -26,6 +31,7 @@ const Compartir = (() => {
     version: "El enlace es de una versión que esta página no reconoce.",
     formato: "El enlace está dañado: tiene caracteres o partes que no corresponden.",
     longitud: "El enlace está incompleto o dañado: no trae una materia por cada una de la carrera.",
+    cortado: "Este enlace llegó cortado. Pasa a veces al copiarlo o cuando el mensaje se divide. Pídele a quien te lo mandó que lo vuelva a enviar.",
     carrera: "El enlace no corresponde a esta carrera (o a esta versión de su malla).",
     bits: "El enlace está dañado: trae estados de materia inválidos.",
     nombre: "El enlace está dañado: el nombre no es válido.",
@@ -43,6 +49,15 @@ const Compartir = (() => {
     const s = lista.join(",");
     for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return (h >>> 16) ^ (h & 0xffff);
+  }
+
+  // Control de 2 caracteres base64url (12 bits) de un texto: detecta enlaces cortados o alterados.
+  const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  function control(texto){
+    let h = 0x811c9dc5;
+    for (let i = 0; i < texto.length; i++){ h ^= texto.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    const v = (h >>> 20) ^ (h & 0xfff);
+    return B64[v >> 6] + B64[v & 63];
   }
 
   function aBase64url(bytes){
@@ -99,24 +114,46 @@ const Compartir = (() => {
     });
     let texto = VERSION + aBase64url(bytes);
     if (limpio) texto += SEP + aBase64url(new TextEncoder().encode(limpio));
+    texto += SEP + control(texto);
     return {ok: true, texto, nombre: limpio || null};
   }
 
   // Lee <datos> de un enlace contra `carrera`. Devuelve {ok:false, motivo, error} si el texto está
   // dañado o es de otra versión o carrera (nunca datos a medias), o
-  // {ok:true, aprobadas:Set, cursando:Set, nombre:texto|null, descartes:[{codigo, motivo}]}.
+  // {ok:true, aprobadas:Set, cursando:Set, nombre:texto|null, cortado:boolean, descartes:[{codigo, motivo}]}.
+  // `cortado` (solo versión 2): el control no cuadra pero las materias llegaron completas; se devuelven
+  // sin nombre, porque el corte cayó en el nombre o en el control.
   // Lo decodificado pasa por la misma depuración estricta que la importación (Rules.depurarAprobadas y
   // Registro.validarExtra); `descartes` informa lo que se quitó (codigo null: aviso sobre el nombre).
   function decodificar(carrera, texto){
     if (typeof texto !== "string" || !texto) return fallo("vacio");
+    if (texto[0] === VERSION_ANTERIOR) return leer(carrera, texto.slice(1), {cortadoSiFalta: true});
     if (texto[0] !== VERSION) return fallo("version");
-    const partes = texto.slice(1).split(SEP);
-    if (partes.length > 2) return fallo("formato");
-    const bytes = deBase64url(partes[0]);
-    if (!bytes) return fallo("formato");
+    const fin = texto.lastIndexOf(SEP);
+    if (fin > 0 && texto.length - fin - 1 === 2 && control(texto.slice(0, fin)) === texto.slice(fin + 1)){
+      return leer(carrera, texto.slice(1, fin), {});
+    }
+    // Control ausente o que no cuadra: si las materias llegaron completas se muestran sin nombre
+    const materias = leer(carrera, texto.slice(1).split(SEP)[0], {cortadoSiFalta: true});
+    if (!materias.ok) return materias.motivo === "carrera" ? materias : fallo("cortado");
+    materias.cortado = true;
+    return materias;
+  }
 
+  // Lee "<estados>[.<nombre>]" (sin la versión). Con cortadoSiFalta, menos bytes de los esperados se
+  // informan como enlace cortado.
+  function leer(carrera, cuerpo, {cortadoSiFalta}){
+    const partes = cuerpo.split(SEP);
+    if (partes.length > 2) return fallo("formato");
     const lista = codigos(carrera);
-    if (bytes.length !== 2 + Math.ceil(lista.length / 4)) return fallo("longitud");
+    const esperados = 2 + Math.ceil(lista.length / 4);
+    const bytes = deBase64url(partes[0]);
+    if (!bytes){
+      // Un base64url que se cortó deja una cantidad imposible de caracteres
+      const corto = cortadoSiFalta && /^[A-Za-z0-9_-]*$/.test(partes[0]) && partes.length === 1 && partes[0].length < Math.ceil(esperados * 4 / 3);
+      return fallo(corto ? "cortado" : "formato");
+    }
+    if (bytes.length !== esperados) return fallo(cortadoSiFalta && bytes.length < esperados && partes.length === 1 ? "cortado" : "longitud");
     if (((bytes[0] << 8) | bytes[1]) !== huella(lista)) return fallo("carrera");
 
     const leidas = {aprobadas: new Set(), cursando: new Set()};
@@ -144,10 +181,10 @@ const Compartir = (() => {
     R.depurarAprobadas(idx, passed).forEach(d => descartes.push(d));
     const r = Reg.validarExtra(idx, passed, {cursando: [...leidas.cursando]});
     r.descartes.forEach(d => descartes.push(d));
-    return {ok: true, aprobadas: passed, cursando: r.extra.cursando, nombre, descartes};
+    return {ok: true, aprobadas: passed, cursando: r.extra.cursando, nombre, cortado: false, descartes};
   }
 
-  return {VERSION, MAX_NOMBRE, ERRORES, codificar, decodificar, sanearNombre};
+  return {VERSION, MAX_NOMBRE, ERRORES, control, codificar, decodificar, sanearNombre};
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Compartir;

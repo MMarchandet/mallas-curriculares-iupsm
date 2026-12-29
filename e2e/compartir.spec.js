@@ -81,7 +81,7 @@ test("con compartir del sistema se envía un PNG con el texto y el enlace públi
   expect([png.ancho, png.alto]).toEqual([1080, 1350]);
   expect(png.largo).toBeGreaterThan(10000);
 
-  expect(envio.url.startsWith(PUBLICA + "#/civ/c/1")).toBe(true);
+  expect(envio.url.startsWith(PUBLICA + "#/civ/c/2")).toBe(true);
   expect(envio.text).toMatch(/^Llevo \d+ % de Ingeniería Civil \(\d+\/190 UC\)\. Mira mi malla:$/);
   expect(await leerEnlace(page, envio.url)).toEqual({ok: true, aprobadas: [...datos.sem1].sort(), cursando: [datos.cursando], nombre: "Ana Pérez"});
   await expect(page.locator("#shareDlg")).toBeHidden();
@@ -125,7 +125,7 @@ test("sin compartir del sistema descarga el PNG, copia el enlace y ofrece WhatsA
   await expect(page.locator("#shareAlt")).toBeVisible();
   await expect(page.locator("#shareMsg")).toHaveText("Tu navegador no permite compartir directamente: descargamos la imagen y copiamos el enlace. Pega el enlace en el chat y adjunta la imagen.");
   const enlace = await page.locator("#shareLink").inputValue();
-  expect(enlace.startsWith(PUBLICA + "#/civ/c/1")).toBe(true);
+  expect(enlace.startsWith(PUBLICA + "#/civ/c/2")).toBe(true);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(enlace);
   expect(await leerEnlace(page, enlace)).toEqual({ok: true, aprobadas: [...datos.sem1].sort(), cursando: [datos.cursando], nombre: null});
 

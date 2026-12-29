@@ -132,12 +132,12 @@ test("lista (390 px): filas con el progreso ajeno, sin guardar nada, y lo descar
 test("un enlace dañado avisa con el motivo y abre la carrera propia sin tocar nada", async ({ page }) => {
   const propio = await guardarPropio(page);
   const antes = await almacen(page);
-  await page.goto("index.html#/civ/c/1esto-no-vale");
+  await page.goto("index.html#/civ/c/1esto.no.vale");
   const banda = page.locator("#banda");
   await expect(banda).toBeVisible();
   await expect(banda).toHaveAttribute("role", "alert");
   await expect(banda).toContainText("No se pudo abrir el enlace compartido");
-  await expect(banda).toContainText(await page.evaluate(() => Compartir.ERRORES.longitud));
+  await expect(banda).toContainText(await page.evaluate(() => Compartir.ERRORES.formato));
   await expect(page).toHaveURL(/#\/civ$/);
   await expect(page.locator("#tMat")).toHaveText(String(propio.sem1.length));
   await expect(page.locator("#shareBtn")).toBeVisible();
@@ -149,6 +149,32 @@ test("un enlace dañado avisa con el motivo y abre la carrera propia sin tocar n
     .then(t => new RegExp(t.split("|").map(s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"))));
   await banda.locator("button", { hasText: "Cerrar aviso" }).click();
   await expect(banda).toBeHidden();
+  expect(await almacen(page)).toEqual(antes);
+});
+
+test("un enlace cortado: sin nombre y con aviso si las materias llegaron, o pide reenviarlo si no", async ({ page }) => {
+  const propio = await guardarPropio(page);
+  const antes = await almacen(page);
+  const ajeno = await enlaceAjeno(page, "Ana Pérez");
+  const banda = page.locator("#banda");
+
+  // Cortado en el nombre: se ve el progreso ajeno, sin el nombre a medias y con el aviso
+  await page.goto("index.html" + ajeno.hash.slice(0, -4));
+  await expect(banda).toHaveAttribute("role", "status");
+  await expect(banda.locator("b")).toHaveText("otra persona");
+  await expect(banda.locator(".bandaAviso")).toHaveText("⚠ El enlace llegó cortado y el nombre no se pudo leer completo. Las materias sí llegaron bien. Si quieres ver el nombre, pide que te lo reenvíen.");
+  await expect(page.locator("#tMat")).toHaveText(String(ajeno.aprobadas.length));
+  expect(await page.evaluate(() => soloLectura)).toBe(true);
+
+  // Cortado en las materias: se pide reenviarlo y se abre el progreso propio
+  const datos = ajeno.hash.split("/c/")[1];
+  await page.goto("index.html#/civ/c/" + datos.slice(0, 10));
+  await expect(banda).toHaveAttribute("role", "alert");
+  await expect(banda.locator("b")).toHaveText("Este enlace llegó cortado.");
+  await expect(banda).toContainText("Pídele a quien te lo mandó que lo vuelva a enviar. Mientras tanto se muestra tu propio progreso.");
+  await expect(banda).not.toContainText("No se pudo abrir");
+  await expect(page).toHaveURL(/#\/civ$/);
+  await expect(page.locator("#tMat")).toHaveText(String(propio.sem1.length));
   expect(await almacen(page)).toEqual(antes);
 });
 
