@@ -18,9 +18,32 @@ jobs:
           node-version: 22
       - run: node --test
 
+  e2e:
+    # Pruebas en el navegador (Playwright) con el Google Chrome que ya trae la máquina de GitHub.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      - run: npx playwright test
+      # Si algo falla, queda el rastro de Playwright (capturas, red y consola) para revisarlo
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rastro-e2e
+          path: e2e/test-results
+          retention-days: 7
+
   deploy:
-    # Solo se despliega desde main y únicamente si los tests pasan.
-    needs: test
+    # Solo se despliega desde main y únicamente si pasan los tests y las pruebas en el navegador.
+    needs: [test, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
