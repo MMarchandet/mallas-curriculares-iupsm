@@ -124,3 +124,30 @@ test('modelo: coincide con Rules.availableNow en todas las carreras reales', () 
     assert.equal(mod.flatMap(s => s.filas).length, C.sem.flat().length, k);
   }
 });
+
+test('relaciones: prelaciones, lo que desbloquea y correquisitos en ambos sentidos', () => {
+  assert.deepEqual(Vista.relaciones(idx, 'A'), { prelaciones: [], desbloquea: ['B', 'X'], correquisitos: [] });
+  assert.deepEqual(Vista.relaciones(idx, 'B'), { prelaciones: ['A'], desbloquea: [], correquisitos: [] });
+  assert.deepEqual(Vista.relaciones(idx, 'X'), { prelaciones: ['A'], desbloquea: [], correquisitos: ['Y'] });
+  assert.deepEqual(Vista.relaciones(idx, 'Y'), { prelaciones: [], desbloquea: [], correquisitos: ['X'] });
+  assert.deepEqual(Vista.relaciones(idx, 'D'), { prelaciones: [], desbloquea: [], correquisitos: [] });
+});
+
+test('relaciones: código inexistente o prelación que no está en la carrera', () => {
+  assert.deepEqual(Vista.relaciones(idx, 'ZZ'), { prelaciones: [], desbloquea: [], correquisitos: [] });
+  const c = { sem: [[m('P', 2, ['NOEXISTE'])]] };
+  assert.deepEqual(Vista.relaciones(Rules.buildIndex(c), 'P'), { prelaciones: [], desbloquea: [], correquisitos: [] });
+});
+
+test('relaciones: datos reales coherentes con las prelaciones de cada materia', () => {
+  const { CAREERS } = require('../test-helpers/careers.js');
+  for (const [k, C] of Object.entries(CAREERS)) {
+    const i = Rules.buildIndex(C);
+    for (const cu of C.sem.flat()) {
+      const r = Vista.relaciones(i, cu.c);
+      r.prelaciones.forEach(p => assert.ok(cu.p.includes(p), k + ' ' + cu.c));
+      r.desbloquea.forEach(d => assert.ok(i.byCode[d].p.includes(cu.c), k + ' ' + d));
+      assert.ok(!r.correquisitos.includes(cu.c), k + ' ' + cu.c);
+    }
+  }
+});
