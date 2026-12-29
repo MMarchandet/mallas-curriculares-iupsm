@@ -265,3 +265,23 @@ test("al fijar una materia la lista muestra solo sus relaciones y al desfijar vu
   await expect(page.locator("#lista .lrel, #lista .lmas, #relbox")).toHaveCount(0);
   expect(await abiertos()).toEqual(antes);
 });
+
+test("al fijar una materia sin relaciones la lista queda completa y el resumen lo dice", async ({ page }) => {
+  // Actividad de formación cultural I (4701111): sin prelaciones, nadie la exige y sin correquisitos
+  const sinRel = await page.evaluate(() => {
+    const r = Vista.relaciones(idx, "4701111");
+    return r.prelaciones.length + r.desbloquea.length + r.correquisitos.length;
+  });
+  expect(sinRel).toBe(0);
+  const abiertos = () => page.evaluate(() => [...document.querySelectorAll("#lista .lsem")].map(d => d.open));
+  const antes = await abiertos();
+  await fila(page, "4701111").click();
+  await expect(fila(page, "4701111")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#relbox")).toHaveText("Sin prelaciones ni materias que dependan de esta");
+  await expect(page.locator("#lista .lmain.sinrel")).toHaveCount(0);
+  await expect(page.locator("#lista .lrel, #lista .lmas")).toHaveCount(0);
+  expect(await abiertos()).toEqual(antes);
+  await page.locator("header").click();
+  await expect(page.locator("#relbox")).toHaveCount(0);
+  expect(await abiertos()).toEqual(antes);
+});
