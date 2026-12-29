@@ -109,6 +109,10 @@ test("desde la lista se aprueba, se cursa, se pone nota y electiva, y el tablero
   await expect(fila(page, datos.cursar).locator(".lest")).toHaveText(/En curso/);
   await expect(page.locator("#cuCount")).toContainText("1 cursando");
 
+  // Con una materia fijada solo se ven sus relaciones: Escape la desfija y la lista vuelve a estar completa
+  await page.locator('#acts [data-st="cursando"]').press("Escape");
+  await expect(page.locator("#lista .lmain.sinrel")).toHaveCount(0);
+
   // Nombre de la electiva
   await abrirSemestre(page, datos.semElectiva);
   await fila(page, datos.electiva).click();
@@ -222,4 +226,42 @@ test("sin elección la vista sigue el ancho; la elegida se recuerda al recargar 
   await page.reload();
   await expect(page.locator("#lista")).toBeVisible();
   await expect(page.locator("#vistaBtn")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("al fijar una materia la lista muestra solo sus relaciones y al desfijar vuelve a estar completa", async ({ page }) => {
+  // Semestres I y II aprobados: Lenguaje de programación II (4701323, semestre III) queda disponible
+  await page.evaluate(() => localStorage.setItem("iupsm-passed-sis",
+    JSON.stringify(CAREERS.sis.sem.slice(0, 2).flat().map(m => m.c))));
+  await page.reload();
+  const abiertos = () => page.evaluate(() => [...document.querySelectorAll("#lista .lsem")].map(d => d.open));
+  const antes = await abiertos();
+
+  await fila(page, "4701323").click();
+  await expect(fila(page, "4701222")).toHaveClass(/relpre/);
+  await expect(fila(page, "4701222").locator(".lrel")).toHaveText("◀ Prelación de Lenguaje de programación II · ya aprobada");
+  for (const c of ["4701324", "4703334"]) {
+    await expect(fila(page, c)).toHaveClass(/relabre/);
+    await expect(fila(page, c).locator(".lrel")).toHaveText("▶ Se desbloquea con Lenguaje de programación II");
+  }
+  // Lo que no tiene relación se oculta y su semestre lo indica; solo se abren los semestres con relaciones
+  await expect(fila(page, "4701233")).toBeHidden();
+  await expect(semestre(page, 2).locator(".lmas")).toHaveText("+ 5 materias sin relación (toca fuera para verlas)");
+  expect((await abiertos()).slice(0, 4)).toEqual([false, true, true, true]);
+  // Resumen bajo el panel de acciones
+  const resumen = page.locator("#relbox");
+  await expect(resumen.locator(".rchip.pre")).toHaveText(["Lenguaje de programación I ✓"]);
+  await expect(resumen.locator(".rchip.abre")).toHaveText(["Estructuras discretas y grafos", "Lenguaje de programación III"]);
+
+  // Un botón del resumen lleva a esa materia y la fija
+  await resumen.locator(".rchip", { hasText: "Lenguaje de programación III" }).click();
+  await expect(fila(page, "4701324")).toHaveAttribute("aria-expanded", "true");
+  await expect(fila(page, "4701324")).toBeFocused();
+  await expect(fila(page, "4701323")).toHaveClass(/relpre/);
+  await expect(page.locator("#relbox")).toHaveCount(1);
+
+  // Tocar fuera desfija: todas las materias visibles, sin etiquetas y con los semestres como estaban
+  await page.locator("header").click();
+  await expect(page.locator("#lista .lmain.sinrel")).toHaveCount(0);
+  await expect(page.locator("#lista .lrel, #lista .lmas, #relbox")).toHaveCount(0);
+  expect(await abiertos()).toEqual(antes);
 });

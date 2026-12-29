@@ -388,6 +388,21 @@ footer ul{padding-left:18px;}
 .lmain.bloqueada .lest{color:var(--muted); border-style:dashed;}
 .lmain.shake{animation:shake .5s;}
 .lmain.crit{box-shadow:0 0 0 3px #e0a100, 0 3px 10px rgba(224,161,0,.45);}
+/* Materia fijada en la lista: sus relaciones resaltadas y las demás ocultas (js/list-view.js, pintarRelaciones) */
+#lista{--rel-pre:light-dark(#6d28d9, #c4b5fd); --rel-abre:light-dark(#0e7490, #67e8f9); --rel-co:light-dark(#b45309, #fcd34d);}
+.lmain.sinrel{display:none;}
+.lmain.relpre{box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--rel-pre);}
+.lmain.relabre{box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--rel-abre);}
+.lmain.relco{box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--rel-co);}
+.lmain .lrel{font-size:11px; font-weight:800; border-radius:4px; padding:1px 6px; color:#fff; overflow-wrap:anywhere;}
+.lmain .lrel.pre{background:#6d28d9;} .lmain .lrel.abre{background:#0e7490;} .lmain .lrel.co{background:#b45309;}
+.lmas{list-style:none; margin:0 0 8px; font-size:12px; color:var(--muted); text-align:center;}
+.relbox{margin:0 0 10px; padding:9px 11px; border:1.5px solid var(--focus); border-radius:9px; background:var(--card); color:var(--ink); display:flex; flex-direction:column; gap:6px;}
+.relbox .rt{font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--muted);}
+.relbox .rchips{display:flex; flex-wrap:wrap; gap:6px;}
+.relbox .rchip{min-height:36px; padding:4px 12px; border:1.5px solid; border-radius:18px; background:var(--card); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; text-align:left;}
+.relbox .rchip.pre{border-color:var(--rel-pre); color:var(--rel-pre);} .relbox .rchip.abre{border-color:var(--rel-abre); color:var(--rel-abre);} .relbox .rchip.co{border-color:var(--rel-co); color:var(--rel-co);}
+.relbox .rchip:focus-visible{outline:3px solid var(--focus); outline-offset:2px;}
 .lmain .lcrit{font-size:11px; font-weight:800; border-radius:8px; padding:1px 7px; background:#e0a100; color:#14213d;}
 .lfilas .acts{margin:-4px 0 10px;}
 @media print{
