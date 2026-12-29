@@ -13,10 +13,14 @@ function renderPlan(){
   ListaVista.marcarCritica(critOn ? cp.cadena : []);
   $("critBtn").setAttribute("aria-pressed", String(critOn));
   $("critBtn").hidden = !cp.cadena.length;
-  $("critTxt").textContent = cp.semestres
-    ? "Ruta crítica: mínimo " + cp.semestres + (cp.semestres === 1 ? " semestre" : " semestres") +
-      " para terminar (" + cp.cadena.map(c => byCode[c].data.n).join(" → ") + ")."
-    : "Ya aprobaste todas las materias de la carrera.";
+  const sems = n => n + (n === 1 ? " semestre" : " semestres");
+  const cadena = cp.cadena.map(c => byCode[c].data.n).join(" → ");
+  $("critTxt").textContent = !cp.semestres
+    ? "Ya aprobaste todas las materias de la carrera."
+    : cp.porUC > cp.porCadena
+      ? "Mínimo " + sems(cp.semestres) + " para terminar: te faltan " + cp.ucPendientes + " UC y el máximo es " +
+        Plan.MAX_UC + " por semestre. Ruta crítica: " + sems(cp.porCadena) + " (" + cadena + ")."
+      : "Ruta crítica: mínimo " + sems(cp.semestres) + " para terminar (" + cadena + ").";
   // El simulador solo ofrece materias disponibles y descarta elecciones que ya no lo estén
   const avail = Plan.available(idx, passed);
   simSel.forEach(c => { if (!avail.includes(c)) simSel.delete(c); });
@@ -41,6 +45,12 @@ function renderPlan(){
   tot.textContent = avail.length
     ? "Semestre simulado: " + sim.n + " materia(s) · " + sim.uc + " UC · " + sim.th + " horas (HT " + sim.ht + ", HP " + sim.hp + ", HL " + sim.hl + ")"
     : "No hay materias disponibles para simular.";
+  if (sim.excede){
+    const w = document.createElement("span");
+    w.className = "warn";
+    w.textContent = "Pasas el máximo de " + Plan.MAX_UC + " UC por semestre (llevas " + sim.uc + ").";
+    tot.appendChild(w);
+  }
   sim.problemas.forEach(p => {
     const w = document.createElement("span");
     w.className = "warn";
