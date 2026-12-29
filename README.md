@@ -29,7 +29,7 @@ Herramienta web que convierte los planes de estudio del Instituto Universitario 
 
 ## Uso
 
-Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`, incluidos los enlaces `index.html#/civ`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si los tests pasan (Settings > Pages > Source: GitHub Actions); publica `index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/` e `img/`, y al preparar el sitio cambia la `VERSION` de `sw.js` por el SHA del commit.
+Es un sitio estático, sin dependencias, sin build ni servidor. Abre `index.html` con doble clic en cualquier navegador (también funciona desde `file://`, incluidos los enlaces `index.html#/civ`). El despliegue a GitHub Pages lo hace el workflow `.github/workflows/ci.yml` desde `main`, solo si pasan los tests y las pruebas en el navegador (Settings > Pages > Source: GitHub Actions); publica `index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/` e `img/`, y al preparar el sitio cambia la `VERSION` de `sw.js` por el SHA del commit.
 
 ## Uso sin conexión
 
@@ -183,14 +183,14 @@ node --test
 - `test/rules.test.js` prueba la lógica de `js/rules.js`.
 - `test/plan.test.js` prueba la ruta crítica y el simulador de `js/plan.js`, con el tope de 21 UC por semestre (mínimo de semestres, aviso del simulador y que ningún semestre oficial lo supera).
 - `test/share-codec.test.js` prueba `js/share-codec.js`: ida y vuelta con estados al azar, vacíos y completos en las 8 carreras, largo del enlace con un nombre de 40, saneado del nombre (HTML, emoji, controles), que notas y electivas no viajan, que alterar los bits de cualquier materia nunca descarta nada sin informarlo, y el rechazo de datos dañados, truncados, de versión desconocida o de otra carrera.
-- `test/sw.test.js` comprueba que `sw.js` precarga todo `<script src>` y `<link href>` local de `index.html` y los iconos del manifiesto, que todo lo precargado existe, que está la línea `const VERSION = "dev";` que reemplaza el despliegue, que existe la constante `EMERGENCIA` y que `ci.yml` publica `sw.js` y el manifiesto y despliega solo si pasan los tests.
+- `test/sw.test.js` comprueba que `sw.js` precarga todo `<script src>` y `<link href>` local de `index.html` y los iconos del manifiesto, que todo lo precargado existe, que está la línea `const VERSION = "dev";` que reemplaza el despliegue, que existe la constante `EMERGENCIA` y que `ci.yml` publica `sw.js` y el manifiesto y despliega solo si pasan los tests y las pruebas en el navegador (trabajo `e2e`).
 - `test/share-image.test.js` prueba la parte pura de `js/share-image.js` con un medidor de texto falso: los números del progreso, una celda por materia en el orden de la malla con el color y la marca de su estado, sin solaparse y dentro de la imagen, los textos (carrera, nombre solo si lo hay, %, UC, materias, leyenda y sitio) dentro del ancho, el ajuste de un nombre largo (sin partir emojis) y que no modifica el estado recibido.
 - `test/share-ui.test.js` prueba la parte pura de `js/share-ui.js`: que `index.html` tiene `og:url` como dirección `https` absoluta (falla si se pierde) y que las que no lo son se rechazan; el enlace usa la dirección pública de `og:url` (sin importar consulta, hash o barra final) y la ruta de `Router`, el texto del mensaje, el enlace de WhatsApp con todo codificado y el nombre del archivo.
 - `test/router.test.js` prueba el parser de rutas de `js/router.js`: menú, id de carrera, segmento de compartir `c/<datos>` (y que otros restos se ignoran), ids inválidos (incluidos `toString` y `__proto__`), `format` inverso de `parse` (también con los datos de compartir), una ruta por cada carrera real y que el título base coincide con el de `index.html`.
 
 ### Pruebas E2E (navegador real)
 
-Viven en `e2e/`, un paquete aparte que no se publica en GitHub Pages ni se ejecuta en CI. Sus archivos se llaman `*.spec.js`, así que `node --test` no los recoge. Usan el Google Chrome instalado en el equipo (no descargan navegadores). Desde la raíz del repositorio:
+Viven en `e2e/`, un paquete aparte que no se publica en GitHub Pages. En GitHub corren en cada push y pull request (trabajo `e2e` de `.github/workflows/ci.yml`, con el Google Chrome que trae la máquina) y el despliegue solo ocurre si pasan; si fallan, el rastro de Playwright queda como artefacto `rastro-e2e` durante 7 días. Sus archivos se llaman `*.spec.js`, así que `node --test` no los recoge. Usan el Google Chrome instalado en el equipo (no descargan navegadores). Desde la raíz del repositorio:
 
 ```
 cd e2e

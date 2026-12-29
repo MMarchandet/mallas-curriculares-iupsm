@@ -92,6 +92,7 @@ test('ci.yml publica sw.js y manifest.webmanifest y pone el SHA del commit en VE
   assert.match(CI, /sed -i "s\/\^const VERSION = \\"dev\\";\$\/const VERSION = \\"\$VERSION\\";\/" _site\/sw\.js/);
 });
 
-test('el despliegue sigue dependiendo de los tests', () => {
-  assert.match(CI, /deploy:[\s\S]*needs: test/);
+test('el despliegue depende de los tests y de las pruebas en el navegador', () => {
+  assert.match(CI, /deploy:[\s\S]*needs: \[test, e2e\]/);
+  assert.match(CI, /e2e:[\s\S]*working-directory: e2e[\s\S]*npm ci[\s\S]*npx playwright test/);
 });
