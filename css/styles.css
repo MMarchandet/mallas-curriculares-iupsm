@@ -23,6 +23,7 @@
   --ok-soft:light-dark(#f0faf4, #14301f);
   --cur:light-dark(#1f56b8, #8db8ff);
   --cur-soft:light-dark(#eaf1fd, #17284a);
+  --on-cur:light-dark(#ffffff, #0b1a33);
   --bad:light-dark(#b02a24, #ff8a84);
   --focus:light-dark(#14213d, #f2f5fb);
   --ring-track:light-dark(#e8ebf1, #2f3a52);
@@ -219,7 +220,7 @@ header p{font-size:12.5px; color:var(--ink-soft); margin-top:6px; max-width:900p
 .banda[hidden]{display:none;}
 .banda p{flex:1 1 260px;}
 .banda b{overflow-wrap:anywhere;}
-.banda button{min-height:40px; padding:0 16px; border-radius:8px; border:1.5px solid var(--cur); background:var(--cur); color:#fff; font:inherit; font-weight:700; cursor:pointer;}
+.banda button{min-height:40px; padding:0 16px; border-radius:8px; border:1.5px solid var(--cur); background:var(--cur); color:var(--on-cur); font:inherit; font-weight:700; cursor:pointer;}
 .banda.err{background:color-mix(in srgb, var(--bad) 10%, var(--card)); border-color:var(--bad);}
 .banda.err button{background:var(--card); color:var(--bad); border-color:var(--bad);}
 .banda button:focus-visible{outline:3px solid var(--focus); outline-offset:2px;}
