@@ -4,11 +4,15 @@
 const Plan = (() => {
   // Rules es global en el navegador (rules.js se carga antes) y se importa en Node.
   const R = typeof Rules !== "undefined" ? Rules : require("./rules.js");
+  // Máximo de UC que se pueden inscribir en un semestre (reglamento IUPSM, sin excepciones).
+  const MAX_UC = 21;
 
   // Ruta crítica: cadena más larga de materias pendientes unidas por prelación (`p`) o
   // correquisito (`co`). Una prelación obliga a un semestre más; un correquisito permite el mismo.
   // No considera las exigencias de UC acumuladas (`px`), que dependen del avance, no de la cadena.
-  // Devuelve {semestres, cadena:[códigos en orden], nivel:{código: semestre mínimo relativo}}.
+  // El mínimo de semestres es el mayor entre la cadena y las UC pendientes repartidas a MAX_UC por semestre.
+  // Devuelve {semestres, porCadena, porUC, ucPendientes, cadena:[códigos en orden],
+  // nivel:{código: semestre mínimo relativo}}.
   function criticalPath(idx, passed){
     const pend = Object.keys(idx.byCode).filter(c => !passed.has(c));
     const nivel = {};
@@ -34,7 +38,9 @@ const Plan = (() => {
       c = pre(c).find(x => nivel[x] === nivel[c] - 1 && !vistos.has(x))
        || co(c).find(x => nivel[x] === nivel[c] && !vistos.has(x));
     }
-    return {semestres: max, cadena, nivel};
+    const ucPendientes = pend.reduce((t, c) => t + (idx.byCode[c].uc || 0), 0);
+    const porUC = Math.ceil(ucPendientes / MAX_UC);
+    return {semestres: Math.max(max, porUC), porCadena: max, porUC, ucPendientes, cadena, nivel};
   }
 
   // Materias que se pueden elegir para un semestre: no aprobadas, con todas sus prelaciones
@@ -51,7 +57,8 @@ const Plan = (() => {
   // Simula un semestre sin tocar `passed`. `selected` es un Set o arreglo de códigos.
   // Devuelve totales {n, uc, ht, hp, hl, th} y `problemas:[{code, faltan:[nombres]}]` para las
   // elegidas con una prelación sin aprobar, UC insuficientes o un correquisito que no está
-  // aprobado ni elegido (o que es inválido). `ok` es true si no hay problemas.
+  // aprobado ni elegido (o que es inválido). `excede` es true si las UC elegidas pasan de MAX_UC.
+  // `ok` es true si no hay problemas ni exceso de UC.
   function simulate(idx, passed, selected){
     const sel = new Set(selected);
     sel.forEach(c => { if (!idx.byCode[c] || passed.has(c)) sel.delete(c); });
@@ -83,10 +90,11 @@ const Plan = (() => {
       if (invalidas.has(c)) problemas.push({code: c, faltan: invalidas.get(c)});
     });
     tot.th = tot.ht + tot.hp + tot.hl;
-    return Object.assign(tot, {problemas, ok: problemas.length === 0});
+    const excede = tot.uc > MAX_UC;
+    return Object.assign(tot, {problemas, excede, ok: problemas.length === 0 && !excede});
   }
 
-  return {criticalPath, available, simulate};
+  return {MAX_UC, criticalPath, available, simulate};
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = Plan;

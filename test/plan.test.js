@@ -98,6 +98,67 @@ test('simulate: UC exigidas', () => {
   assert.match(r.problemas[0].faltan[0], /5 UC/);
 });
 
+test('tope de UC: el máximo por semestre es 21', () => {
+  assert.equal(Plan.MAX_UC, 21);
+});
+
+test('ruta crítica: el mínimo respeta el tope de 21 UC por semestre', () => {
+  // Sin prelaciones la cadena es de 1 semestre, pero 45 UC no caben en menos de 3.
+  const c = { sem: [[m('A', 15), m('B', 15), m('C', 15)]] };
+  const r = Plan.criticalPath(Rules.buildIndex(c), new Set());
+  assert.equal(r.porCadena, 1);
+  assert.equal(r.ucPendientes, 45);
+  assert.equal(r.porUC, 3);
+  assert.equal(r.semestres, 3);
+  // Solo cuentan las UC pendientes: con A aprobada quedan 30 UC, 2 semestres.
+  assert.equal(Plan.criticalPath(Rules.buildIndex(c), new Set(['A'])).semestres, 2);
+  // Justo 21 UC caben en un semestre.
+  const justo = { sem: [[m('A', 11), m('B', 10)]] };
+  assert.equal(Plan.criticalPath(Rules.buildIndex(justo), new Set()).semestres, 1);
+});
+
+test('ruta crítica: si la cadena es más larga que el reparto por UC, manda la cadena', () => {
+  const r = Plan.criticalPath(idx, new Set());
+  assert.equal(r.porUC, 1);
+  assert.equal(r.porCadena, 3);
+  assert.equal(r.semestres, 3);
+});
+
+test('simulate: avisa cuando se pasa de 21 UC', () => {
+  const c = { sem: [[m('A', 11), m('B', 10), m('C', 1)]] };
+  const i = Rules.buildIndex(c);
+  const justo = Plan.simulate(i, new Set(), ['A', 'B']);
+  assert.equal(justo.uc, 21);
+  assert.equal(justo.excede, false);
+  assert.equal(justo.ok, true);
+  const pasado = Plan.simulate(i, new Set(), ['A', 'B', 'C']);
+  assert.equal(pasado.uc, 22);
+  assert.equal(pasado.excede, true);
+  assert.equal(pasado.ok, false);
+  assert.deepEqual(pasado.problemas, []);
+});
+
+test('datos reales: desde cero el mínimo cubre las UC de la carrera a 21 por semestre', () => {
+  const { CAREERS } = require('../test-helpers/careers.js');
+  const esperado = { sis: 9, arq: 9, civ: 10, ele: 9, eln: 9, ind: 9, mnt: 9, dsi: 9 };
+  for (const [k, C] of Object.entries(CAREERS)) {
+    const r = Plan.criticalPath(Rules.buildIndex(C), new Set());
+    const total = C.sem.flat().reduce((t, cu) => t + cu.uc, 0);
+    assert.ok(r.semestres * Plan.MAX_UC >= total, k);
+    assert.equal(r.semestres, esperado[k], k);
+  }
+});
+
+test('datos reales: ningún semestre oficial pasa de 21 UC', () => {
+  const { CAREERS } = require('../test-helpers/careers.js');
+  for (const [k, C] of Object.entries(CAREERS)) {
+    C.sem.forEach((s, i) => {
+      const uc = s.reduce((t, cu) => t + cu.uc, 0);
+      assert.ok(uc <= Plan.MAX_UC, k + ' semestre ' + (i + 1) + ': ' + uc + ' UC');
+    });
+  }
+});
+
 test('datos reales: la ruta crítica es coherente en cada carrera', () => {
   const { CAREERS } = require('../test-helpers/careers.js');
   for (const [k, C] of Object.entries(CAREERS)) {
