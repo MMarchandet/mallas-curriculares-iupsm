@@ -238,7 +238,9 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
   // Con una materia fijada, la lista muestra solo lo relacionado con ella: sus prelaciones, lo que
   // desbloquea y sus correquisitos, con una etiqueta cada una; abre solo los semestres que las tienen,
   // oculta las demás materias (con una nota de cuántas) y pone bajo el panel el resumen
-  // «Necesita / Desbloquea» con botones que llevan a cada materia. Con null deja la lista como estaba.
+  // «Necesita / Desbloquea» con botones que llevan a cada materia. Si la materia no tiene ninguna
+  // relación, la lista queda completa (como antes de fijar) y el resumen solo lo dice.
+  // Con null deja la lista como estaba.
   function pintarRelaciones(code){
     const lista = $("lista");
     lista.querySelectorAll(".lrel, .lmas, #relbox").forEach(el => el.remove());
@@ -256,7 +258,10 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
     r.prelaciones.forEach(c => { tipo[c] = "pre"; });
     r.desbloquea.forEach(c => { tipo[c] = "abre"; });
     r.correquisitos.forEach(c => { tipo[c] = "co"; });
-    for (const c in filas){
+    const sinRelaciones = !Object.keys(tipo).length;
+    if (sinRelaciones){
+      semestres.forEach((S, i) => { S.det.open = abiertosAntes[i] || S.det.contains(filas[code]); });
+    } else for (const c in filas){
       const b = filas[c], t = tipo[c];
       if (t){
         b.classList.add("rel" + t);
@@ -266,7 +271,7 @@ const ListaVista = typeof document === "undefined" ? null : (() => {
         b.querySelector(".lmeta").appendChild(s);
       } else if (c !== code) b.classList.add("sinrel");
     }
-    semestres.forEach(S => {
+    if (!sinRelaciones) semestres.forEach(S => {
       const filasSem = [...S.det.querySelectorAll(".lmain")];
       const conRel = filasSem.some(b => !b.classList.contains("sinrel"));
       S.det.open = conRel;
