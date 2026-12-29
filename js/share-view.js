@@ -15,18 +15,29 @@ const ModoCompartido = (() => {
   }
 
   // Banda del progreso ajeno. El nombre viene del enlace: solo con textContent, nunca como HTML.
-  function mostrarAjeno(nombre){
+  // Con `cortado`, el enlace llegó cortado pero con las materias completas: se avisa que falta el nombre.
+  function mostrarAjeno(nombre, cortado){
     const b = document.createElement("b");
     b.textContent = nombre || "otra persona";
     txt.replaceChildren("Estás viendo el progreso de ", b, ". Es de solo lectura: no se guarda nada de este progreso.");
+    if (cortado){
+      const aviso = document.createElement("span");
+      aviso.className = "bandaAviso";
+      aviso.textContent = "⚠ El enlace llegó cortado y el nombre no se pudo leer completo. Las materias sí llegaron bien. Si quieres ver el nombre, pide que te lo reenvíen.";
+      txt.appendChild(aviso);
+    }
     btn.textContent = "Volver a mi progreso";
     alPulsar = () => { location.hash = Router.format(current); }; // js/nav.js reabre la carrera con el propio
     banda.setAttribute("role", "status");
     banda.hidden = false;
   }
 
-  function mostrarError(motivo){
-    txt.textContent = "No se pudo abrir el enlace compartido. " + motivo + " Se muestra tu propio progreso.";
+  function mostrarError(r){
+    if (r.motivo === "cortado"){
+      const b = document.createElement("b");
+      b.textContent = "Este enlace llegó cortado.";
+      txt.replaceChildren(b, " " + r.error.replace(/^Este enlace llegó cortado\. /, "") + " Mientras tanto se muestra tu propio progreso.");
+    } else txt.textContent = "No se pudo abrir el enlace compartido. " + r.error + " Se muestra tu propio progreso.";
     btn.textContent = "Cerrar aviso";
     alPulsar = ocultar;
     banda.classList.add("err");
@@ -62,13 +73,13 @@ const ModoCompartido = (() => {
     if (!datos) return null;
     const r = Compartir.decodificar(CAREERS[k], datos);
     if (!r.ok){
-      mostrarError(r.error);
+      mostrarError(r);
       try { history.replaceState(null, "", Router.format(k)); } catch (e){ /* sin History API: se deja el hash */ }
       return null;
     }
     soloLectura = true;
     $("shareBtn").hidden = true; // se comparte el progreso propio, no el ajeno
-    mostrarAjeno(r.nombre);
+    mostrarAjeno(r.nombre, r.cortado);
     if (r.descartes.length) avisarDescartes(r.descartes);
     return {aprobadas: r.aprobadas, cursando: r.cursando};
   }

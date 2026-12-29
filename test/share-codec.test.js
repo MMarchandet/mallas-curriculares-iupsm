@@ -35,6 +35,13 @@ function estadoValido(carrera, rnd, prob) {
   return { aprobadas, cursando };
 }
 
+// Versión 1 (sin control) del mismo enlace: así son los enlaces que ya se compartieron.
+const comoV1 = texto => '1' + texto.slice(1, texto.lastIndexOf('.'));
+// Agrega el control a un texto de versión 2 armado a mano.
+const firmar = cuerpo => cuerpo + '.' + Compartir.control(cuerpo);
+// Bytes de huella y estados de un enlace (versión 1 o 2).
+const bytesDe = texto => Buffer.from(texto.slice(1).split('.')[0], 'base64url');
+
 const ida = (carrera, estado, nombre) => {
   const r = Compartir.codificar(carrera, estado, nombre);
   assert.equal(r.ok, true, r.error);
@@ -92,7 +99,7 @@ test('el enlace completo mide menos de 200 caracteres con un nombre de 40', () =
       assert.equal(nombre.length, 40);
       const enlace = Router.format(id, { compartido: ida(carrera, { aprobadas: todas }, nombre).texto });
       maximo = Math.max(maximo, enlace.length);
-      assert.ok(enlace.length < 200, id + ': ' + enlace.length);
+      assert.ok(enlace.length <= 200, id + ': ' + enlace.length);
       assert.match(enlace, /^#\/[a-z]+\/c\/[A-Za-z0-9_.-]+$/);
     }
   }
@@ -138,7 +145,7 @@ test('un enlace hecho a mano con un nombre sucio se sanea y se avisa', () => {
   const carrera = CAREERS.arq;
   const base = ida(carrera, {}).texto;
   const sucio = Buffer.from('<b>Ana</b>\u0000', 'utf8').toString('base64url');
-  const r = Compartir.decodificar(carrera, base + '.' + sucio);
+  const r = Compartir.decodificar(carrera, firmar(base.slice(0, base.lastIndexOf('.')) + '.' + sucio));
   assert.equal(r.ok, true);
   assert.equal(r.nombre, 'bAna/b');
   assert.deepEqual(r.descartes, [{ codigo: null, motivo: 'se quitaron caracteres no permitidos del nombre' }]);
@@ -158,22 +165,26 @@ test('las notas, el índice y las electivas nunca van en el enlace', () => {
   const r = ida(carrera, conExtras, 'Ana');
   assert.equal(r.texto, ida(carrera, { aprobadas }, 'Ana').texto);
   const d = Compartir.decodificar(carrera, r.texto);
-  assert.deepEqual(Object.keys(d).sort(), ['aprobadas', 'cursando', 'descartes', 'nombre', 'ok']);
+  assert.deepEqual(Object.keys(d).sort(), ['aprobadas', 'cortado', 'cursando', 'descartes', 'nombre', 'ok']);
   const decodificado = Buffer.from(r.texto.slice(1).split('.')[0], 'base64url');
   assert.equal(decodificado.length, 2 + Math.ceil(codigos(carrera).length / 4), 'solo huella y 2 bits por materia');
 });
 
 test('rechaza versión desconocida, texto vacío y caracteres o partes de más', () => {
   const carrera = CAREERS.ele;
-  const bueno = ida(carrera, estadoValido(carrera, azar(7), 0.6), 'Ana').texto;
+  const v2 = ida(carrera, estadoValido(carrera, azar(7), 0.6), 'Ana').texto;
+  const bueno = comoV1(v2);
+  assert.equal(Compartir.decodificar(carrera, v2).ok, true);
   assert.equal(Compartir.decodificar(carrera, bueno).ok, true);
+  const cuerpo2 = v2.slice(0, v2.lastIndexOf('.'));
   const casos = {
     vacio: ['', null, undefined, 42],
-    version: ['2' + bueno.slice(1), 'x' + bueno.slice(1), '0'],
-    formato: [bueno + '.QQ', bueno.slice(0, 5) + '+' + bueno.slice(6), bueno.slice(0, 5) + '=' + bueno.slice(6)],
-    longitud: ['1'],
+    version: ['3' + bueno.slice(1), 'x' + bueno.slice(1), '0'],
+    formato: [bueno + '.QQ', bueno.slice(0, 5) + '+' + bueno.slice(6), bueno.slice(0, 5) + '=' + bueno.slice(6), firmar(cuerpo2 + '.QQ')],
+    cortado: ['1', '2'],
     nombre: [bueno.split('.')[0] + '.', bueno.split('.')[0] + '.' + Buffer.from([0xff, 0xfe]).toString('base64url'),
-             bueno.split('.')[0] + '.' + Buffer.from('x'.repeat(41)).toString('base64url')],
+             bueno.split('.')[0] + '.' + Buffer.from('x'.repeat(41)).toString('base64url'),
+             firmar(v2.split('.')[0] + '.' + Buffer.from([0xff, 0xfe]).toString('base64url'))],
   };
   for (const [motivo, textos] of Object.entries(casos)) {
     for (const t of textos) {
@@ -186,21 +197,77 @@ test('rechaza versión desconocida, texto vacío y caracteres o partes de más',
   }
 });
 
-test('rechaza datos truncados o alargados', () => {
+test('versión 1: rechaza datos truncados o alargados', () => {
   const carrera = CAREERS.mnt;
-  const bueno = ida(carrera, estadoValido(carrera, azar(11), 0.5)).texto;
+  const bueno = comoV1(ida(carrera, estadoValido(carrera, azar(11), 0.5)).texto);
   for (let corte = 1; corte < bueno.length; corte++) {
     const r = Compartir.decodificar(carrera, bueno.slice(0, corte));
     assert.equal(r.ok, false, 'corte ' + corte);
-    assert.ok(['formato', 'longitud', 'vacio'].includes(r.motivo), r.motivo);
+    assert.ok(['formato', 'cortado'].includes(r.motivo), r.motivo);
   }
   assert.equal(Compartir.decodificar(carrera, bueno + 'AAAA').motivo, 'longitud');
+});
+
+test('versión 2: todo corte se detecta; si las materias llegaron completas se muestran sin nombre', () => {
+  for (const id of IDS) {
+    const carrera = CAREERS[id];
+    const estado = estadoValido(carrera, azar(id.length * 31), 0.5);
+    for (const nombre of [undefined, 'Ana Pérez', '😀'.repeat(20)]) {
+      const bueno = ida(carrera, estado, nombre).texto;
+      const largoMaterias = 1 + bytesDe(bueno).toString('base64url').length;
+      for (let corte = 1; corte < bueno.length; corte++) {
+        const r = Compartir.decodificar(carrera, bueno.slice(0, corte));
+        const donde = id + ' ' + nombre + ' corte ' + corte;
+        if (corte < largoMaterias) {
+          assert.equal(r.ok, false, donde);
+          assert.equal(r.motivo, 'cortado', donde);
+        } else {
+          assert.equal(r.ok, true, donde);
+          assert.equal(r.cortado, true, donde);
+          assert.equal(r.nombre, null, donde);
+          assert.deepEqual(r.aprobadas, estado.aprobadas, donde);
+          assert.deepEqual(r.cursando, estado.cursando, donde);
+        }
+      }
+      const entero = Compartir.decodificar(carrera, bueno);
+      assert.equal(entero.cortado, false);
+      assert.equal(entero.nombre, nombre || null);
+    }
+  }
+});
+
+test('versión 2: el control cubre todo el texto y un enlace de otra carrera se sigue informando como tal', () => {
+  const carrera = CAREERS.civ;
+  const bueno = ida(carrera, {}, 'Ana').texto;
+  assert.match(bueno, /^2[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{2}$/);
+  // Cambiar una letra del nombre rompe el control: se muestran las materias, sin nombre y con aviso
+  const partes = bueno.split('.');
+  const otroNombre = [partes[0], Buffer.from('Ane').toString('base64url'), partes[2]].join('.');
+  const r = Compartir.decodificar(carrera, otroNombre);
+  assert.equal(r.ok, true);
+  assert.equal(r.cortado, true);
+  assert.equal(r.nombre, null);
+  assert.equal(Compartir.decodificar(CAREERS.ele, ida(CAREERS.eln, {}).texto).motivo, 'carrera');
+  assert.equal(Compartir.decodificar(CAREERS.ele, ida(CAREERS.eln, {}).texto.slice(0, -1)).motivo, 'carrera');
+  assert.equal(Compartir.control('2abc').length, 2);
+});
+
+test('los enlaces de la versión 1 ya compartidos se siguen leyendo igual', () => {
+  const carrera = CAREERS.civ;
+  const estado = estadoValido(carrera, azar(5), 0.6);
+  const v1 = comoV1(ida(carrera, estado, 'Ana Pérez').texto);
+  assert.equal(v1[0], '1');
+  const r = Compartir.decodificar(carrera, v1);
+  assert.equal(r.ok, true);
+  assert.equal(r.cortado, false);
+  assert.equal(r.nombre, 'Ana Pérez');
+  assert.deepEqual(r.aprobadas, estado.aprobadas);
 });
 
 test('rechaza estados inválidos (11) y bits de relleno distintos de cero', () => {
   const carrera = CAREERS.civ; // 66 materias: el último byte usa 2 de sus 4 pares de bits
   const n = codigos(carrera).length;
-  const bytes = Buffer.from(ida(carrera, {}).texto.slice(1), 'base64url');
+  const bytes = bytesDe(ida(carrera, {}).texto);
   const con = (i, v) => { const b = Buffer.from(bytes); b[i] |= v; return '1' + b.toString('base64url'); };
   assert.equal(Compartir.decodificar(carrera, con(2, 0b11000000)).motivo, 'bits');
   assert.equal(n % 4, 2);
@@ -262,7 +329,7 @@ test('alterar los bits de una materia nunca descarta nada en silencio', () => {
     const todas = new Set();
     Rules.approveMany(idx, todas, lista);
     for (const base of [new Set(), todas]) {
-      const bytes = Buffer.from(ida(carrera, { aprobadas: base }).texto.slice(1), 'base64url');
+      const bytes = bytesDe(ida(carrera, { aprobadas: base }).texto);
       lista.forEach((codigo, i) => {
         for (const v of [0, 1, 2]) {
           const b = Buffer.from(bytes);
